@@ -46,16 +46,18 @@ class ModelsNotTrained(RuntimeError):
     pass
 
 
-# M4's own evaluation says recall is at noise level because deviation-from-nominal
-# moves with drive-cycle load by roughly the amount degradation moves it. The
-# score below is therefore real but not trustworthy, and the caveat is returned
-# WITH it rather than written only in a metrics file nobody calls — a consumer
-# holding the number should also be holding the reason not to act on it.
+# The first M4 (an IsolationForest on deviation-from-nominal) caught ~10% of worn
+# vehicles, because sensor levels move with drive-cycle load as much as with
+# wear. A model file from that version still loads, and its score still comes
+# back WITH this caveat — a consumer holding the number should also be holding
+# the reason not to act on it. Retraining (ml/train/train_m4_anomaly.py)
+# replaces it with the load-conditioned detector, which carries its own
+# measured reliability in the bundle.
 M4_CAVEAT = (
     "Not reliable for decisions. Healthy and faulty score distributions overlap "
     "almost entirely (recall ~10% at a 2% false-alarm threshold) because "
     "deviation-from-nominal tracks drive-cycle load as strongly as it tracks wear. "
-    "M2 is the detector this system acts on."
+    "M2 is the detector this system acts on. Retrain M4 to replace this model."
 )
 
 
@@ -174,10 +176,23 @@ def detect_anomaly(window: pd.DataFrame, odometer_km: float = 0.0) -> dict[str, 
 
     Returns the model's ACTUAL output rather than a placeholder — a fabricated
     score is worse than no score, because a caller cannot tell it apart from a
-    real one. `reliable` is False and `caveat` carries the reason, so anything
-    consuming this cannot pick up the number without the warning attached.
+    real one. `reliable` reports what the model's own test evaluation measured;
+    when it is False, `caveat` carries the reason, so anything consuming this
+    cannot pick up the number without the warning attached.
     """
     bundle = _load_m4()
+    if bundle.get("version") == 2:
+        from app.ml.anomaly import score_window  # noqa: PLC0415
+
+        result = score_window(window, bundle)
+        result["model"] = bundle.get("model_name", "load-conditioned residuals")
+        result["reliable"] = bool(bundle.get("reliable"))
+        if not result["reliable"]:
+            result["caveat"] = ("This model's test evaluation did not meet the bar "
+                                "(≥80% of worn vehicles at ≤5% false alarms); see "
+                                "ml/artifacts/m4_metrics.json.")
+        return result
+
     model, scaler, feats = bundle["model"], bundle["scaler"], bundle["features"]
     threshold = float(bundle["threshold"])
     if window.empty:
