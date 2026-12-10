@@ -170,8 +170,26 @@ What each one does:
 | `app.db.demand_seed` | past workshop demand (used for the forecast) |
 | `seed_telemetry.py` | each demo car's sensor readings |
 
-Each prints a short summary such as `[seed] 10 vehicles, 11 service centres…`. You only do section 3
-once. To put the demo back to its starting state later, see [section 8](#8-day-to-day-cheat-sheet).
+Each prints a short summary such as `[seed] 10 vehicles, 11 service centres…`.
+
+### 3.7 Train the models
+
+The trained prediction models are **not stored in git**, so a fresh copy of the project has none, and
+the backend's health check says `ml_artifacts` is not ok until they exist. One command builds all of
+them (about a minute). From the project root, with `(.venv)` on:
+
+```powershell
+python ml/train/train_all.py
+```
+
+It ends with `All models trained: …`. It leaves the saved metrics and charts in `ml/artifacts/`
+exactly as they were, because those record the reviewed run. If you do want the new numbers, add
+`--update-metrics`. The AI4I comparison table in `m2_metrics.json` needs the dataset file
+`data/raw/ai4i2020.csv`; without it that table comes out empty, which is another reason the default
+keeps the saved copy.
+
+You only do section 3 once. To put the demo back to its starting state later, see
+[section 8](#8-day-to-day-cheat-sheet).
 
 ---
 
@@ -439,6 +457,7 @@ python -m app.auth.manage create-user --email a@b.com --name "A B" --org ORG-RAM
 | `password authentication failed` | You are talking to a different Postgres on port 5432 | Make sure `.env` says port **5433**, and `docker compose ps` shows `db` healthy |
 | Backend cannot start: connection refused | The database is not up | Window 1, then `docker compose ps` should show `healthy` |
 | Web page loads but sign-in says it cannot reach the server | The backend is not running | Start Window 2; check `curl http://127.0.0.1:8010/api/health` |
+| `/api/health` says `ml_artifacts` is not ok, or `ModelsNotTrained` | The trained models are not in git and have not been built on this computer | Run `python ml/train/train_all.py` (section 3.7), then restart the backend |
 | Sign-in says wrong email or password | The demo accounts are missing | Run `python -m app.db.tenancy_seed` (section 3.6). The password is `autosaarthi` |
 | `Port 5173 is already in use` | The web app is already running somewhere | Close the other window, or find it: `Get-NetTCPConnection -LocalPort 5173 -State Listen` then `Stop-Process -Id <number>` |
 | A blank page and `useAuth() must be used inside <AuthProvider>` in the console | A live-reload hiccup while editing | Reload the page |
