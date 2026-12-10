@@ -26,16 +26,15 @@ Run:  cd ml/train && ../../.venv/Scripts/python.exe train_m2_failure.py
 from __future__ import annotations
 
 import joblib
-import numpy as np
 import pandas as pd
 import xgboost as xgb
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, f1_score, mean_absolute_error, precision_score, recall_score
+from sklearn.metrics import accuracy_score, f1_score, mean_absolute_error
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier
 
-from common import ARTIFACTS, DATA_PATH, ROOT, feature_columns, load_training_frame, save_confusion_matrix, save_json
+from common import ARTIFACTS, ROOT, feature_columns, load_training_frame, save_confusion_matrix, save_json
 
 COMPONENTS = ["none", "water_pump", "battery", "brake_pads", "fuel_injector", "oil_pump"]
 
