@@ -411,6 +411,7 @@ scoring:
       - hour_of_day_cos
       - cross_agent_call_count
       - retry_count
+      - max_vins_in_one_run      # the "1 VIN per run" baseline ATTACK-2 breaks
   quarantine:
     duration_seconds: 300
     auto_release: false          # a human clears it — see human_approval_required

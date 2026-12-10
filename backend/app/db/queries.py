@@ -11,10 +11,16 @@ from sqlalchemy import select, text
 from app.db.models import Customer, DtcCatalog, MaintenanceHistory, ServiceCenter, Vehicle
 from app.db.session import SessionLocal, engine
 
+# Every signal the models were trained on. The five engine-context signals
+# (throttle … manifold pressure) were once left out here, so M1/M2 scored live
+# windows with those features at zero, and M4 could not tell load from wear.
 TELEMETRY_COLUMNS = [
     "ts", "vin", "engine_rpm", "coolant_temp", "lub_oil_pressure", "lub_oil_temp",
     "fuel_pressure", "battery_voltage", "tyre_pressure", "brake_fluid_pct",
-    "speed", "ambient_temp", "drive_state", "dtc_codes",
+    "speed", "ambient_temp",
+    "throttle_position", "intake_air_temp", "maf_rate", "engine_load",
+    "intake_manifold_pressure",
+    "drive_state", "dtc_codes",
 ]
 
 

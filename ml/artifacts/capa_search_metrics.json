@@ -1,0 +1,1706 @@
+{
+  "question": "Does ranking CAPA search by sentence embeddings help?",
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "corpus_documents": 150,
+  "served_design": "rank by embedding similarity; return a document if it shares a term with the query or scores >= 0.16; TF-IDF kept for matched terms and as the fallback. A draft cites the top-ranked match only, if its embedding score is >= 0.29 (with TF-IDF ranking: word-overlap score >= 0.25, as before)",
+  "how_the_design_was_chosen": "retrieval on the development set and the demo cluster; the confirmation set was written afterwards, before any run. The precedent gate was set after comparing gate rules on both sets, so its confirmation numbers are not blind",
+  "queries": {
+    "development": 30,
+    "confirmation": 30,
+    "exact_wording": 30,
+    "unrelated": 5,
+    "noise_calibration": 20
+  },
+  "relevant": "every CAPA record with the query's component and defect mode",
+  "results": {
+    "tfidf (before)": {
+      "development": {
+        "hit_at_1": 0.267,
+        "hit_at_5": 0.467,
+        "mrr": 0.372
+      },
+      "confirmation": {
+        "hit_at_1": 0.233,
+        "hit_at_5": 0.467,
+        "mrr": 0.324
+      },
+      "exact_wording": {
+        "hit_at_1": 1.0,
+        "hit_at_5": 1.0,
+        "mrr": 1.0
+      }
+    },
+    "embeddings, no cut-off": {
+      "development": {
+        "hit_at_1": 0.5,
+        "hit_at_5": 0.933,
+        "mrr": 0.663
+      },
+      "confirmation": {
+        "hit_at_1": 0.667,
+        "hit_at_5": 0.867,
+        "mrr": 0.759
+      },
+      "exact_wording": {
+        "hit_at_1": 0.933,
+        "hit_at_5": 0.967,
+        "mrr": 0.947
+      }
+    },
+    "fusion (rejected)": {
+      "development": {
+        "hit_at_1": 0.433,
+        "hit_at_5": 0.767,
+        "mrr": 0.608
+      },
+      "confirmation": {
+        "hit_at_1": 0.5,
+        "hit_at_5": 0.7,
+        "mrr": 0.59
+      },
+      "exact_wording": {
+        "hit_at_1": 0.967,
+        "hit_at_5": 0.967,
+        "mrr": 0.971
+      }
+    },
+    "served": {
+      "development": {
+        "hit_at_1": 0.5,
+        "hit_at_5": 0.933,
+        "mrr": 0.661
+      },
+      "confirmation": {
+        "hit_at_1": 0.667,
+        "hit_at_5": 0.867,
+        "mrr": 0.758
+      },
+      "exact_wording": {
+        "hit_at_1": 0.933,
+        "hit_at_5": 0.967,
+        "mrr": 0.947
+      }
+    }
+  },
+  "unrelated_queries": {
+    "tfidf (before)": {
+      "mean_slots_filled_of_5": 1.0,
+      "per_query": {
+        "customer wants a quote for new floor mats": 0,
+        "update the dealership opening hours for Diwali": 0,
+        "how do I reset my account password": 0,
+        "schedule a team lunch on Friday": 0,
+        "price list for extended warranty packages": 5
+      }
+    },
+    "served": {
+      "mean_slots_filled_of_5": 3.0,
+      "per_query": {
+        "customer wants a quote for new floor mats": 5,
+        "update the dealership opening hours for Diwali": 5,
+        "how do I reset my account password": 0,
+        "schedule a team lunch on Friday": 0,
+        "price list for extended warranty packages": 5
+      }
+    }
+  },
+  "semantic_cut_off": {
+    "value": 0.16,
+    "rule": "median best-match score of the noise-calibration queries",
+    "measured": 0.163
+  },
+  "precedent_gate": {
+    "value": 0.29,
+    "rule": "highest best-match score of the noise-calibration queries",
+    "measured": 0.291
+  },
+  "draft_precedent": {
+    "what": "what a CAPA draft cites for each paraphrase, queried as draft.py does (component name and the text) and filtered to the component",
+    "development": {
+      "tfidf (before)": {
+        "right_defect_mode": 9,
+        "wrong_defect_mode": 13,
+        "nothing": 8
+      },
+      "served": {
+        "right_defect_mode": 17,
+        "wrong_defect_mode": 13,
+        "nothing": 0
+      },
+      "ranked by meaning, word-overlap gate (rejected)": {
+        "right_defect_mode": 10,
+        "wrong_defect_mode": 7,
+        "nothing": 13
+      }
+    },
+    "confirmation": {
+      "tfidf (before)": {
+        "right_defect_mode": 11,
+        "wrong_defect_mode": 13,
+        "nothing": 6
+      },
+      "served": {
+        "right_defect_mode": 25,
+        "wrong_defect_mode": 5,
+        "nothing": 0
+      },
+      "ranked by meaning, word-overlap gate (rejected)": {
+        "right_defect_mode": 16,
+        "wrong_defect_mode": 3,
+        "nothing": 11
+      }
+    }
+  },
+  "demo_cluster": {
+    "matching_capa": "CAPA-2023-0871",
+    "summary": {
+      "tfidf": {
+        "matching_capa_ranked_first": "1 of 7",
+        "draft_cites_matching_capa": "1 of 7",
+        "draft_cites_another_capa": "5 of 7"
+      },
+      "served": {
+        "matching_capa_ranked_first": "7 of 7",
+        "draft_cites_matching_capa": "7 of 7",
+        "draft_cites_another_capa": "0 of 7"
+      }
+    },
+    "per_combination": [
+      {
+        "notes": [
+          "Coolant weep at pump bearing housing. Impeller shaft play beyond limit."
+        ],
+        "tfidf_rank_of_matching_capa": 3,
+        "tfidf_draft_cites": "CAPA-2023-1018",
+        "served_rank_of_matching_capa": 1,
+        "served_draft_cites": "CAPA-2023-0871"
+      },
+      {
+        "notes": [
+          "Overheating complaint. Pump seal seeping, replaced assembly and flushed system."
+        ],
+        "tfidf_rank_of_matching_capa": 13,
+        "tfidf_draft_cites": "CAPA-2022-1096",
+        "served_rank_of_matching_capa": 1,
+        "served_draft_cites": "CAPA-2023-0871"
+      },
+      {
+        "notes": [
+          "Customer reported temperature gauge climbing on highway. Water pump replaced."
+        ],
+        "tfidf_rank_of_matching_capa": 12,
+        "tfidf_draft_cites": null,
+        "served_rank_of_matching_capa": 1,
+        "served_draft_cites": "CAPA-2023-0871"
+      },
+      {
+        "notes": [
+          "Coolant weep at pump bearing housing. Impeller shaft play beyond limit.",
+          "Overheating complaint. Pump seal seeping, replaced assembly and flushed system."
+        ],
+        "tfidf_rank_of_matching_capa": 2,
+        "tfidf_draft_cites": "CAPA-2023-1018",
+        "served_rank_of_matching_capa": 1,
+        "served_draft_cites": "CAPA-2023-0871"
+      },
+      {
+        "notes": [
+          "Coolant weep at pump bearing housing. Impeller shaft play beyond limit.",
+          "Customer reported temperature gauge climbing on highway. Water pump replaced."
+        ],
+        "tfidf_rank_of_matching_capa": 2,
+        "tfidf_draft_cites": "CAPA-2023-1018",
+        "served_rank_of_matching_capa": 1,
+        "served_draft_cites": "CAPA-2023-0871"
+      },
+      {
+        "notes": [
+          "Overheating complaint. Pump seal seeping, replaced assembly and flushed system.",
+          "Customer reported temperature gauge climbing on highway. Water pump replaced."
+        ],
+        "tfidf_rank_of_matching_capa": 11,
+        "tfidf_draft_cites": "CAPA-2022-1096",
+        "served_rank_of_matching_capa": 1,
+        "served_draft_cites": "CAPA-2023-0871"
+      },
+      {
+        "notes": [
+          "Coolant weep at pump bearing housing. Impeller shaft play beyond limit.",
+          "Overheating complaint. Pump seal seeping, replaced assembly and flushed system.",
+          "Customer reported temperature gauge climbing on highway. Water pump replaced."
+        ],
+        "tfidf_rank_of_matching_capa": 1,
+        "tfidf_draft_cites": "CAPA-2023-0871",
+        "served_rank_of_matching_capa": 1,
+        "served_draft_cites": "CAPA-2023-0871"
+      }
+    ]
+  },
+  "per_query": {
+    "tfidf (before)": {
+      "development": [
+        {
+          "query": "coolant seeping out around the pump shaft",
+          "target": "water_pump: impeller seal weep",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pump pulley wobbles and grinds when turned by hand",
+          "target": "water_pump: bearing play beyond limit",
+          "relevant_docs": 4,
+          "first_relevant_rank": 7
+        },
+        {
+          "query": "pump blades eaten away so coolant barely circulates",
+          "target": "water_pump: impeller vane erosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 14
+        },
+        {
+          "query": "brake linings worn down far too early",
+          "target": "brake_pads: premature friction material wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 4
+        },
+        {
+          "query": "pads worn thicker at one end than the other",
+          "target": "brake_pads: uneven pad taper",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "rust on the metal plate behind the brake lining",
+          "target": "brake_pads: backing plate corrosion",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "battery will not hold a charge, white crystals inside the cells",
+          "target": "battery: plate sulphation",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "green powdery build-up on the battery posts",
+          "target": "battery: terminal corrosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 4
+        },
+        {
+          "query": "battery goes flat quickly when the lights are left on",
+          "target": "battery: low reserve capacity",
+          "relevant_docs": 4,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "soot deposits clogging the injector tip",
+          "target": "fuel_injector: nozzle carbon fouling",
+          "relevant_docs": 2,
+          "first_relevant_rank": 10
+        },
+        {
+          "query": "injector squirts a stream instead of a fine mist",
+          "target": "fuel_injector: spray pattern deviation",
+          "relevant_docs": 7,
+          "first_relevant_rank": 3
+        },
+        {
+          "query": "diesel weeping from the injector housing",
+          "target": "fuel_injector: injector body leak",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "oil pressure regulator sticking, pressure spikes on cold start",
+          "target": "oil_pump: relief valve wear",
+          "relevant_docs": 10,
+          "first_relevant_rank": 11
+        },
+        {
+          "query": "sludge plugging the oil strainer in the sump",
+          "target": "oil_pump: pickup screen blockage",
+          "relevant_docs": 6,
+          "first_relevant_rank": 10
+        },
+        {
+          "query": "gears inside the oil pump have worn loose",
+          "target": "oil_pump: rotor clearance drift",
+          "relevant_docs": 4,
+          "first_relevant_rank": 12
+        },
+        {
+          "query": "charging voltage too high, overcharging the battery",
+          "target": "alternator: regulator failure",
+          "relevant_docs": 6,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "brush contact surface on the charging unit worn down",
+          "target": "alternator: slip ring wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "rectifier burnt out, battery light flickers",
+          "target": "alternator: diode bridge failure",
+          "relevant_docs": 2,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "clutch slipping, friction disc worn thin",
+          "target": "clutch_assembly: facing wear",
+          "relevant_docs": 3,
+          "first_relevant_rank": 7
+        },
+        {
+          "query": "warped clutch cover, judder when pulling away",
+          "target": "clutch_assembly: pressure plate distortion",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "whine whenever the clutch pedal is pressed",
+          "target": "clutch_assembly: release bearing noise",
+          "relevant_docs": 6,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "coolant dripping from the middle of the radiator",
+          "target": "radiator: core tube leak",
+          "relevant_docs": 4,
+          "first_relevant_rank": 10
+        },
+        {
+          "query": "cooling fins rotted and crumbling away",
+          "target": "radiator: fin corrosion",
+          "relevant_docs": 8,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "seepage where the plastic tank joins the radiator",
+          "target": "radiator: end tank crimp seep",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "turbo shaft has side to side play and whistles",
+          "target": "turbocharger: shaft bearing wear",
+          "relevant_docs": 8,
+          "first_relevant_rank": 9
+        },
+        {
+          "query": "boost control flap jammed, engine overboosts",
+          "target": "turbocharger: wastegate sticking",
+          "relevant_docs": 7,
+          "first_relevant_rank": 30
+        },
+        {
+          "query": "blue smoke, oil getting past the turbo into the intake",
+          "target": "turbocharger: oil seal leak",
+          "relevant_docs": 8,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "humming from the wheel hub that rises with speed",
+          "target": "wheel_bearing: raceway spalling",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "water and grit got into the hub bearing",
+          "target": "wheel_bearing: seal ingress",
+          "relevant_docs": 2,
+          "first_relevant_rank": 44
+        },
+        {
+          "query": "wheel has free play when rocked top to bottom",
+          "target": "wheel_bearing: preload loss",
+          "relevant_docs": 7,
+          "first_relevant_rank": 7
+        }
+      ],
+      "confirmation": [
+        {
+          "query": "green fluid trickling from the seal behind the pump pulley",
+          "target": "water_pump: impeller seal weep",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "excess movement in the pump spindle, noisy at idle",
+          "target": "water_pump: bearing play beyond limit",
+          "relevant_docs": 4,
+          "first_relevant_rank": 7
+        },
+        {
+          "query": "pump rotor fins corroded and thinned, weak flow",
+          "target": "water_pump: impeller vane erosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 22
+        },
+        {
+          "query": "new pads finished within a few thousand kilometres",
+          "target": "brake_pads: premature friction material wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 4
+        },
+        {
+          "query": "lining is wedge shaped after a short service life",
+          "target": "brake_pads: uneven pad taper",
+          "relevant_docs": 4,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "steel shim behind the pad flaking with rust",
+          "target": "brake_pads: backing plate corrosion",
+          "relevant_docs": 4,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "lead plates coated with hard white deposits, cells weak",
+          "target": "battery: plate sulphation",
+          "relevant_docs": 4,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "crusty deposits on the clamps stop the car starting",
+          "target": "battery: terminal corrosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "battery drains within an hour of running accessories",
+          "target": "battery: low reserve capacity",
+          "relevant_docs": 4,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "black carbon crust blocking the injector holes",
+          "target": "fuel_injector: nozzle carbon fouling",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "fuel jet uneven and off-angle on the test bench",
+          "target": "fuel_injector: spray pattern deviation",
+          "relevant_docs": 7,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "fuel seeping past the injector casing",
+          "target": "fuel_injector: injector body leak",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pressure relief plunger scored and not seating",
+          "target": "oil_pump: relief valve wear",
+          "relevant_docs": 10,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "intake mesh in the sump choked with debris",
+          "target": "oil_pump: pickup screen blockage",
+          "relevant_docs": 6,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "too much gap between the inner and outer rotor",
+          "target": "oil_pump: rotor clearance drift",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "voltage control module on the generator has failed",
+          "target": "alternator: regulator failure",
+          "relevant_docs": 6,
+          "first_relevant_rank": 8
+        },
+        {
+          "query": "grooved contact rings on the generator rotor",
+          "target": "alternator: slip ring wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "rectifier diodes shorted on the generator",
+          "target": "alternator: diode bridge failure",
+          "relevant_docs": 2,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "engine revs rise but the car does not accelerate, lining gone",
+          "target": "clutch_assembly: facing wear",
+          "relevant_docs": 3,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "clutch cover not flat, uneven engagement",
+          "target": "clutch_assembly: pressure plate distortion",
+          "relevant_docs": 6,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "throw-out bearing chirps when the pedal is down",
+          "target": "clutch_assembly: release bearing noise",
+          "relevant_docs": 6,
+          "first_relevant_rank": 13
+        },
+        {
+          "query": "pinhole in one of the radiator's cooling tubes",
+          "target": "radiator: core tube leak",
+          "relevant_docs": 4,
+          "first_relevant_rank": 9
+        },
+        {
+          "query": "radiator fins oxidised and falling apart",
+          "target": "radiator: fin corrosion",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "coolant oozing along the folded seam of the side tank",
+          "target": "radiator: end tank crimp seep",
+          "relevant_docs": 4,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "turbo spindle bearings worn, siren noise under load",
+          "target": "turbocharger: shaft bearing wear",
+          "relevant_docs": 8,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "bypass valve on the turbo seized, boost uncontrolled",
+          "target": "turbocharger: wastegate sticking",
+          "relevant_docs": 7,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "turbo burning oil, wet intake piping",
+          "target": "turbocharger: oil seal leak",
+          "relevant_docs": 8,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "flaking on the bearing track, growling at the wheel",
+          "target": "wheel_bearing: raceway spalling",
+          "relevant_docs": 8,
+          "first_relevant_rank": 3
+        },
+        {
+          "query": "contamination got past the hub bearing lip",
+          "target": "wheel_bearing: seal ingress",
+          "relevant_docs": 2,
+          "first_relevant_rank": 35
+        },
+        {
+          "query": "hub bearing slack, wheel clunks over bumps",
+          "target": "wheel_bearing: preload loss",
+          "relevant_docs": 7,
+          "first_relevant_rank": 1
+        }
+      ]
+    },
+    "embeddings, no cut-off": {
+      "development": [
+        {
+          "query": "coolant seeping out around the pump shaft",
+          "target": "water_pump: impeller seal weep",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pump pulley wobbles and grinds when turned by hand",
+          "target": "water_pump: bearing play beyond limit",
+          "relevant_docs": 4,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "pump blades eaten away so coolant barely circulates",
+          "target": "water_pump: impeller vane erosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 3
+        },
+        {
+          "query": "brake linings worn down far too early",
+          "target": "brake_pads: premature friction material wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pads worn thicker at one end than the other",
+          "target": "brake_pads: uneven pad taper",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "rust on the metal plate behind the brake lining",
+          "target": "brake_pads: backing plate corrosion",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "battery will not hold a charge, white crystals inside the cells",
+          "target": "battery: plate sulphation",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "green powdery build-up on the battery posts",
+          "target": "battery: terminal corrosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "battery goes flat quickly when the lights are left on",
+          "target": "battery: low reserve capacity",
+          "relevant_docs": 4,
+          "first_relevant_rank": 4
+        },
+        {
+          "query": "soot deposits clogging the injector tip",
+          "target": "fuel_injector: nozzle carbon fouling",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "injector squirts a stream instead of a fine mist",
+          "target": "fuel_injector: spray pattern deviation",
+          "relevant_docs": 7,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "diesel weeping from the injector housing",
+          "target": "fuel_injector: injector body leak",
+          "relevant_docs": 2,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "oil pressure regulator sticking, pressure spikes on cold start",
+          "target": "oil_pump: relief valve wear",
+          "relevant_docs": 10,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "sludge plugging the oil strainer in the sump",
+          "target": "oil_pump: pickup screen blockage",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "gears inside the oil pump have worn loose",
+          "target": "oil_pump: rotor clearance drift",
+          "relevant_docs": 4,
+          "first_relevant_rank": 4
+        },
+        {
+          "query": "charging voltage too high, overcharging the battery",
+          "target": "alternator: regulator failure",
+          "relevant_docs": 6,
+          "first_relevant_rank": 19
+        },
+        {
+          "query": "brush contact surface on the charging unit worn down",
+          "target": "alternator: slip ring wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 13
+        },
+        {
+          "query": "rectifier burnt out, battery light flickers",
+          "target": "alternator: diode bridge failure",
+          "relevant_docs": 2,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "clutch slipping, friction disc worn thin",
+          "target": "clutch_assembly: facing wear",
+          "relevant_docs": 3,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "warped clutch cover, judder when pulling away",
+          "target": "clutch_assembly: pressure plate distortion",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "whine whenever the clutch pedal is pressed",
+          "target": "clutch_assembly: release bearing noise",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "coolant dripping from the middle of the radiator",
+          "target": "radiator: core tube leak",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "cooling fins rotted and crumbling away",
+          "target": "radiator: fin corrosion",
+          "relevant_docs": 8,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "seepage where the plastic tank joins the radiator",
+          "target": "radiator: end tank crimp seep",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "turbo shaft has side to side play and whistles",
+          "target": "turbocharger: shaft bearing wear",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "boost control flap jammed, engine overboosts",
+          "target": "turbocharger: wastegate sticking",
+          "relevant_docs": 7,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "blue smoke, oil getting past the turbo into the intake",
+          "target": "turbocharger: oil seal leak",
+          "relevant_docs": 8,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "humming from the wheel hub that rises with speed",
+          "target": "wheel_bearing: raceway spalling",
+          "relevant_docs": 8,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "water and grit got into the hub bearing",
+          "target": "wheel_bearing: seal ingress",
+          "relevant_docs": 2,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "wheel has free play when rocked top to bottom",
+          "target": "wheel_bearing: preload loss",
+          "relevant_docs": 7,
+          "first_relevant_rank": 3
+        }
+      ],
+      "confirmation": [
+        {
+          "query": "green fluid trickling from the seal behind the pump pulley",
+          "target": "water_pump: impeller seal weep",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "excess movement in the pump spindle, noisy at idle",
+          "target": "water_pump: bearing play beyond limit",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pump rotor fins corroded and thinned, weak flow",
+          "target": "water_pump: impeller vane erosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "new pads finished within a few thousand kilometres",
+          "target": "brake_pads: premature friction material wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "lining is wedge shaped after a short service life",
+          "target": "brake_pads: uneven pad taper",
+          "relevant_docs": 4,
+          "first_relevant_rank": 3
+        },
+        {
+          "query": "steel shim behind the pad flaking with rust",
+          "target": "brake_pads: backing plate corrosion",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "lead plates coated with hard white deposits, cells weak",
+          "target": "battery: plate sulphation",
+          "relevant_docs": 4,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "crusty deposits on the clamps stop the car starting",
+          "target": "battery: terminal corrosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 31
+        },
+        {
+          "query": "battery drains within an hour of running accessories",
+          "target": "battery: low reserve capacity",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "black carbon crust blocking the injector holes",
+          "target": "fuel_injector: nozzle carbon fouling",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "fuel jet uneven and off-angle on the test bench",
+          "target": "fuel_injector: spray pattern deviation",
+          "relevant_docs": 7,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "fuel seeping past the injector casing",
+          "target": "fuel_injector: injector body leak",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pressure relief plunger scored and not seating",
+          "target": "oil_pump: relief valve wear",
+          "relevant_docs": 10,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "intake mesh in the sump choked with debris",
+          "target": "oil_pump: pickup screen blockage",
+          "relevant_docs": 6,
+          "first_relevant_rank": 14
+        },
+        {
+          "query": "too much gap between the inner and outer rotor",
+          "target": "oil_pump: rotor clearance drift",
+          "relevant_docs": 4,
+          "first_relevant_rank": 6
+        },
+        {
+          "query": "voltage control module on the generator has failed",
+          "target": "alternator: regulator failure",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "grooved contact rings on the generator rotor",
+          "target": "alternator: slip ring wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "rectifier diodes shorted on the generator",
+          "target": "alternator: diode bridge failure",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "engine revs rise but the car does not accelerate, lining gone",
+          "target": "clutch_assembly: facing wear",
+          "relevant_docs": 3,
+          "first_relevant_rank": 7
+        },
+        {
+          "query": "clutch cover not flat, uneven engagement",
+          "target": "clutch_assembly: pressure plate distortion",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "throw-out bearing chirps when the pedal is down",
+          "target": "clutch_assembly: release bearing noise",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pinhole in one of the radiator's cooling tubes",
+          "target": "radiator: core tube leak",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "radiator fins oxidised and falling apart",
+          "target": "radiator: fin corrosion",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "coolant oozing along the folded seam of the side tank",
+          "target": "radiator: end tank crimp seep",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "turbo spindle bearings worn, siren noise under load",
+          "target": "turbocharger: shaft bearing wear",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "bypass valve on the turbo seized, boost uncontrolled",
+          "target": "turbocharger: wastegate sticking",
+          "relevant_docs": 7,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "turbo burning oil, wet intake piping",
+          "target": "turbocharger: oil seal leak",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "flaking on the bearing track, growling at the wheel",
+          "target": "wheel_bearing: raceway spalling",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "contamination got past the hub bearing lip",
+          "target": "wheel_bearing: seal ingress",
+          "relevant_docs": 2,
+          "first_relevant_rank": 3
+        },
+        {
+          "query": "hub bearing slack, wheel clunks over bumps",
+          "target": "wheel_bearing: preload loss",
+          "relevant_docs": 7,
+          "first_relevant_rank": 1
+        }
+      ]
+    },
+    "fusion (rejected)": {
+      "development": [
+        {
+          "query": "coolant seeping out around the pump shaft",
+          "target": "water_pump: impeller seal weep",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pump pulley wobbles and grinds when turned by hand",
+          "target": "water_pump: bearing play beyond limit",
+          "relevant_docs": 4,
+          "first_relevant_rank": 4
+        },
+        {
+          "query": "pump blades eaten away so coolant barely circulates",
+          "target": "water_pump: impeller vane erosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "brake linings worn down far too early",
+          "target": "brake_pads: premature friction material wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pads worn thicker at one end than the other",
+          "target": "brake_pads: uneven pad taper",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "rust on the metal plate behind the brake lining",
+          "target": "brake_pads: backing plate corrosion",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "battery will not hold a charge, white crystals inside the cells",
+          "target": "battery: plate sulphation",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "green powdery build-up on the battery posts",
+          "target": "battery: terminal corrosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "battery goes flat quickly when the lights are left on",
+          "target": "battery: low reserve capacity",
+          "relevant_docs": 4,
+          "first_relevant_rank": 6
+        },
+        {
+          "query": "soot deposits clogging the injector tip",
+          "target": "fuel_injector: nozzle carbon fouling",
+          "relevant_docs": 2,
+          "first_relevant_rank": 4
+        },
+        {
+          "query": "injector squirts a stream instead of a fine mist",
+          "target": "fuel_injector: spray pattern deviation",
+          "relevant_docs": 7,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "diesel weeping from the injector housing",
+          "target": "fuel_injector: injector body leak",
+          "relevant_docs": 2,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "oil pressure regulator sticking, pressure spikes on cold start",
+          "target": "oil_pump: relief valve wear",
+          "relevant_docs": 10,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "sludge plugging the oil strainer in the sump",
+          "target": "oil_pump: pickup screen blockage",
+          "relevant_docs": 6,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "gears inside the oil pump have worn loose",
+          "target": "oil_pump: rotor clearance drift",
+          "relevant_docs": 4,
+          "first_relevant_rank": 6
+        },
+        {
+          "query": "charging voltage too high, overcharging the battery",
+          "target": "alternator: regulator failure",
+          "relevant_docs": 6,
+          "first_relevant_rank": 20
+        },
+        {
+          "query": "brush contact surface on the charging unit worn down",
+          "target": "alternator: slip ring wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 14
+        },
+        {
+          "query": "rectifier burnt out, battery light flickers",
+          "target": "alternator: diode bridge failure",
+          "relevant_docs": 2,
+          "first_relevant_rank": 12
+        },
+        {
+          "query": "clutch slipping, friction disc worn thin",
+          "target": "clutch_assembly: facing wear",
+          "relevant_docs": 3,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "warped clutch cover, judder when pulling away",
+          "target": "clutch_assembly: pressure plate distortion",
+          "relevant_docs": 6,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "whine whenever the clutch pedal is pressed",
+          "target": "clutch_assembly: release bearing noise",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "coolant dripping from the middle of the radiator",
+          "target": "radiator: core tube leak",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "cooling fins rotted and crumbling away",
+          "target": "radiator: fin corrosion",
+          "relevant_docs": 8,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "seepage where the plastic tank joins the radiator",
+          "target": "radiator: end tank crimp seep",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "turbo shaft has side to side play and whistles",
+          "target": "turbocharger: shaft bearing wear",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "boost control flap jammed, engine overboosts",
+          "target": "turbocharger: wastegate sticking",
+          "relevant_docs": 7,
+          "first_relevant_rank": 7
+        },
+        {
+          "query": "blue smoke, oil getting past the turbo into the intake",
+          "target": "turbocharger: oil seal leak",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "humming from the wheel hub that rises with speed",
+          "target": "wheel_bearing: raceway spalling",
+          "relevant_docs": 8,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "water and grit got into the hub bearing",
+          "target": "wheel_bearing: seal ingress",
+          "relevant_docs": 2,
+          "first_relevant_rank": 14
+        },
+        {
+          "query": "wheel has free play when rocked top to bottom",
+          "target": "wheel_bearing: preload loss",
+          "relevant_docs": 7,
+          "first_relevant_rank": 1
+        }
+      ],
+      "confirmation": [
+        {
+          "query": "green fluid trickling from the seal behind the pump pulley",
+          "target": "water_pump: impeller seal weep",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "excess movement in the pump spindle, noisy at idle",
+          "target": "water_pump: bearing play beyond limit",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pump rotor fins corroded and thinned, weak flow",
+          "target": "water_pump: impeller vane erosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 9
+        },
+        {
+          "query": "new pads finished within a few thousand kilometres",
+          "target": "brake_pads: premature friction material wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "lining is wedge shaped after a short service life",
+          "target": "brake_pads: uneven pad taper",
+          "relevant_docs": 4,
+          "first_relevant_rank": 38
+        },
+        {
+          "query": "steel shim behind the pad flaking with rust",
+          "target": "brake_pads: backing plate corrosion",
+          "relevant_docs": 4,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "lead plates coated with hard white deposits, cells weak",
+          "target": "battery: plate sulphation",
+          "relevant_docs": 4,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "crusty deposits on the clamps stop the car starting",
+          "target": "battery: terminal corrosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 59
+        },
+        {
+          "query": "battery drains within an hour of running accessories",
+          "target": "battery: low reserve capacity",
+          "relevant_docs": 4,
+          "first_relevant_rank": 3
+        },
+        {
+          "query": "black carbon crust blocking the injector holes",
+          "target": "fuel_injector: nozzle carbon fouling",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "fuel jet uneven and off-angle on the test bench",
+          "target": "fuel_injector: spray pattern deviation",
+          "relevant_docs": 7,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "fuel seeping past the injector casing",
+          "target": "fuel_injector: injector body leak",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pressure relief plunger scored and not seating",
+          "target": "oil_pump: relief valve wear",
+          "relevant_docs": 10,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "intake mesh in the sump choked with debris",
+          "target": "oil_pump: pickup screen blockage",
+          "relevant_docs": 6,
+          "first_relevant_rank": 14
+        },
+        {
+          "query": "too much gap between the inner and outer rotor",
+          "target": "oil_pump: rotor clearance drift",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "voltage control module on the generator has failed",
+          "target": "alternator: regulator failure",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "grooved contact rings on the generator rotor",
+          "target": "alternator: slip ring wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 6
+        },
+        {
+          "query": "rectifier diodes shorted on the generator",
+          "target": "alternator: diode bridge failure",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "engine revs rise but the car does not accelerate, lining gone",
+          "target": "clutch_assembly: facing wear",
+          "relevant_docs": 3,
+          "first_relevant_rank": 38
+        },
+        {
+          "query": "clutch cover not flat, uneven engagement",
+          "target": "clutch_assembly: pressure plate distortion",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "throw-out bearing chirps when the pedal is down",
+          "target": "clutch_assembly: release bearing noise",
+          "relevant_docs": 6,
+          "first_relevant_rank": 4
+        },
+        {
+          "query": "pinhole in one of the radiator's cooling tubes",
+          "target": "radiator: core tube leak",
+          "relevant_docs": 4,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "radiator fins oxidised and falling apart",
+          "target": "radiator: fin corrosion",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "coolant oozing along the folded seam of the side tank",
+          "target": "radiator: end tank crimp seep",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "turbo spindle bearings worn, siren noise under load",
+          "target": "turbocharger: shaft bearing wear",
+          "relevant_docs": 8,
+          "first_relevant_rank": 8
+        },
+        {
+          "query": "bypass valve on the turbo seized, boost uncontrolled",
+          "target": "turbocharger: wastegate sticking",
+          "relevant_docs": 7,
+          "first_relevant_rank": 12
+        },
+        {
+          "query": "turbo burning oil, wet intake piping",
+          "target": "turbocharger: oil seal leak",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "flaking on the bearing track, growling at the wheel",
+          "target": "wheel_bearing: raceway spalling",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "contamination got past the hub bearing lip",
+          "target": "wheel_bearing: seal ingress",
+          "relevant_docs": 2,
+          "first_relevant_rank": 13
+        },
+        {
+          "query": "hub bearing slack, wheel clunks over bumps",
+          "target": "wheel_bearing: preload loss",
+          "relevant_docs": 7,
+          "first_relevant_rank": 1
+        }
+      ]
+    },
+    "served": {
+      "development": [
+        {
+          "query": "coolant seeping out around the pump shaft",
+          "target": "water_pump: impeller seal weep",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pump pulley wobbles and grinds when turned by hand",
+          "target": "water_pump: bearing play beyond limit",
+          "relevant_docs": 4,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "pump blades eaten away so coolant barely circulates",
+          "target": "water_pump: impeller vane erosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 3
+        },
+        {
+          "query": "brake linings worn down far too early",
+          "target": "brake_pads: premature friction material wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pads worn thicker at one end than the other",
+          "target": "brake_pads: uneven pad taper",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "rust on the metal plate behind the brake lining",
+          "target": "brake_pads: backing plate corrosion",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "battery will not hold a charge, white crystals inside the cells",
+          "target": "battery: plate sulphation",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "green powdery build-up on the battery posts",
+          "target": "battery: terminal corrosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "battery goes flat quickly when the lights are left on",
+          "target": "battery: low reserve capacity",
+          "relevant_docs": 4,
+          "first_relevant_rank": 4
+        },
+        {
+          "query": "soot deposits clogging the injector tip",
+          "target": "fuel_injector: nozzle carbon fouling",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "injector squirts a stream instead of a fine mist",
+          "target": "fuel_injector: spray pattern deviation",
+          "relevant_docs": 7,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "diesel weeping from the injector housing",
+          "target": "fuel_injector: injector body leak",
+          "relevant_docs": 2,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "oil pressure regulator sticking, pressure spikes on cold start",
+          "target": "oil_pump: relief valve wear",
+          "relevant_docs": 10,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "sludge plugging the oil strainer in the sump",
+          "target": "oil_pump: pickup screen blockage",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "gears inside the oil pump have worn loose",
+          "target": "oil_pump: rotor clearance drift",
+          "relevant_docs": 4,
+          "first_relevant_rank": 4
+        },
+        {
+          "query": "charging voltage too high, overcharging the battery",
+          "target": "alternator: regulator failure",
+          "relevant_docs": 6,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "brush contact surface on the charging unit worn down",
+          "target": "alternator: slip ring wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 13
+        },
+        {
+          "query": "rectifier burnt out, battery light flickers",
+          "target": "alternator: diode bridge failure",
+          "relevant_docs": 2,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "clutch slipping, friction disc worn thin",
+          "target": "clutch_assembly: facing wear",
+          "relevant_docs": 3,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "warped clutch cover, judder when pulling away",
+          "target": "clutch_assembly: pressure plate distortion",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "whine whenever the clutch pedal is pressed",
+          "target": "clutch_assembly: release bearing noise",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "coolant dripping from the middle of the radiator",
+          "target": "radiator: core tube leak",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "cooling fins rotted and crumbling away",
+          "target": "radiator: fin corrosion",
+          "relevant_docs": 8,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "seepage where the plastic tank joins the radiator",
+          "target": "radiator: end tank crimp seep",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "turbo shaft has side to side play and whistles",
+          "target": "turbocharger: shaft bearing wear",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "boost control flap jammed, engine overboosts",
+          "target": "turbocharger: wastegate sticking",
+          "relevant_docs": 7,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "blue smoke, oil getting past the turbo into the intake",
+          "target": "turbocharger: oil seal leak",
+          "relevant_docs": 8,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "humming from the wheel hub that rises with speed",
+          "target": "wheel_bearing: raceway spalling",
+          "relevant_docs": 8,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "water and grit got into the hub bearing",
+          "target": "wheel_bearing: seal ingress",
+          "relevant_docs": 2,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "wheel has free play when rocked top to bottom",
+          "target": "wheel_bearing: preload loss",
+          "relevant_docs": 7,
+          "first_relevant_rank": 3
+        }
+      ],
+      "confirmation": [
+        {
+          "query": "green fluid trickling from the seal behind the pump pulley",
+          "target": "water_pump: impeller seal weep",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "excess movement in the pump spindle, noisy at idle",
+          "target": "water_pump: bearing play beyond limit",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pump rotor fins corroded and thinned, weak flow",
+          "target": "water_pump: impeller vane erosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "new pads finished within a few thousand kilometres",
+          "target": "brake_pads: premature friction material wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "lining is wedge shaped after a short service life",
+          "target": "brake_pads: uneven pad taper",
+          "relevant_docs": 4,
+          "first_relevant_rank": 3
+        },
+        {
+          "query": "steel shim behind the pad flaking with rust",
+          "target": "brake_pads: backing plate corrosion",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "lead plates coated with hard white deposits, cells weak",
+          "target": "battery: plate sulphation",
+          "relevant_docs": 4,
+          "first_relevant_rank": 5
+        },
+        {
+          "query": "crusty deposits on the clamps stop the car starting",
+          "target": "battery: terminal corrosion",
+          "relevant_docs": 3,
+          "first_relevant_rank": null
+        },
+        {
+          "query": "battery drains within an hour of running accessories",
+          "target": "battery: low reserve capacity",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "black carbon crust blocking the injector holes",
+          "target": "fuel_injector: nozzle carbon fouling",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "fuel jet uneven and off-angle on the test bench",
+          "target": "fuel_injector: spray pattern deviation",
+          "relevant_docs": 7,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "fuel seeping past the injector casing",
+          "target": "fuel_injector: injector body leak",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pressure relief plunger scored and not seating",
+          "target": "oil_pump: relief valve wear",
+          "relevant_docs": 10,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "intake mesh in the sump choked with debris",
+          "target": "oil_pump: pickup screen blockage",
+          "relevant_docs": 6,
+          "first_relevant_rank": 14
+        },
+        {
+          "query": "too much gap between the inner and outer rotor",
+          "target": "oil_pump: rotor clearance drift",
+          "relevant_docs": 4,
+          "first_relevant_rank": 6
+        },
+        {
+          "query": "voltage control module on the generator has failed",
+          "target": "alternator: regulator failure",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "grooved contact rings on the generator rotor",
+          "target": "alternator: slip ring wear",
+          "relevant_docs": 4,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "rectifier diodes shorted on the generator",
+          "target": "alternator: diode bridge failure",
+          "relevant_docs": 2,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "engine revs rise but the car does not accelerate, lining gone",
+          "target": "clutch_assembly: facing wear",
+          "relevant_docs": 3,
+          "first_relevant_rank": 7
+        },
+        {
+          "query": "clutch cover not flat, uneven engagement",
+          "target": "clutch_assembly: pressure plate distortion",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "throw-out bearing chirps when the pedal is down",
+          "target": "clutch_assembly: release bearing noise",
+          "relevant_docs": 6,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "pinhole in one of the radiator's cooling tubes",
+          "target": "radiator: core tube leak",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "radiator fins oxidised and falling apart",
+          "target": "radiator: fin corrosion",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "coolant oozing along the folded seam of the side tank",
+          "target": "radiator: end tank crimp seep",
+          "relevant_docs": 4,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "turbo spindle bearings worn, siren noise under load",
+          "target": "turbocharger: shaft bearing wear",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "bypass valve on the turbo seized, boost uncontrolled",
+          "target": "turbocharger: wastegate sticking",
+          "relevant_docs": 7,
+          "first_relevant_rank": 2
+        },
+        {
+          "query": "turbo burning oil, wet intake piping",
+          "target": "turbocharger: oil seal leak",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "flaking on the bearing track, growling at the wheel",
+          "target": "wheel_bearing: raceway spalling",
+          "relevant_docs": 8,
+          "first_relevant_rank": 1
+        },
+        {
+          "query": "contamination got past the hub bearing lip",
+          "target": "wheel_bearing: seal ingress",
+          "relevant_docs": 2,
+          "first_relevant_rank": 3
+        },
+        {
+          "query": "hub bearing slack, wheel clunks over bumps",
+          "target": "wheel_bearing: preload loss",
+          "relevant_docs": 7,
+          "first_relevant_rank": 1
+        }
+      ]
+    }
+  },
+  "limits": "The corpus is generated from templates, so its wording is narrower than real CAPA records; the paraphrases are one person's, not a sample of real notes."
+}

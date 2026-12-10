@@ -24,8 +24,13 @@ VEHICLES_YAML = ROOT / "simulator" / "vehicles.yaml"
 
 # Confidence floor for treating a retrieved CAPA as precedent. Below this the
 # draft still goes out, but flagged as unsupported rather than citing a
-# document that merely shares vocabulary.
+# document that merely shares vocabulary. Applies when search ranked by TF-IDF.
 PRECEDENT_MIN_SCORE = 0.25
+
+# The same floor when search ranked by meaning: a precedent must be closer to the
+# cluster than any unrelated query came to its own best match (the highest of
+# the 20 NOISE_CALIBRATION queries in ml/train/eval_capa_search.py, 0.291).
+PRECEDENT_MIN_SEMANTIC = 0.29
 
 
 @lru_cache(maxsize=1)
@@ -47,6 +52,12 @@ def _cluster_query(cluster: dict) -> str:
     comp = cluster["component"].replace("_", " ")
     notes = " ".join(cluster.get("example_notes") or [])
     return f"{comp} {cluster.get('plant', '')} {notes}"
+
+
+def _similarity(hit: dict) -> str:
+    if hit.get("semantic_score") is None:
+        return f"similarity {hit['score']}"
+    return f"meaning similarity {hit['semantic_score']}, word overlap {hit['score']}"
 
 
 def build_five_why(cluster: dict, precedent: dict | None) -> list[dict]:
@@ -77,7 +88,7 @@ def build_five_why(cluster: dict, precedent: dict | None) -> list[dict]:
             {
                 "why": "Why would a build-side change produce this failure mode?",
                 "because": precedent["defect_mode"],
-                "evidence": f"matches historical {precedent['capa_id']} (similarity {precedent['score']})",
+                "evidence": f"matches historical {precedent['capa_id']} ({_similarity(precedent)})",
             },
             {
                 "why": "What was the mechanism in that precedent?",
@@ -105,10 +116,32 @@ def build_five_why(cluster: dict, precedent: dict | None) -> list[dict]:
     return chain
 
 
+def clears_gate(hit: dict) -> bool:
+    """Close enough to cite, judged by the score search ranked it by."""
+    if hit.get("semantic_score") is not None:
+        return hit["semantic_score"] >= PRECEDENT_MIN_SEMANTIC
+    return hit["score"] >= PRECEDENT_MIN_SCORE
+
+
+def choose_precedent(hits: list[dict]) -> dict | None:
+    """The best-ranked match, if it clears the gate; never a lower-ranked one.
+
+    Judging the top hit by a different score than the one that ranked it
+    (vocabulary overlap after ranking by meaning) skips the right record when it
+    is worded differently from the cluster's notes, which is the case semantic
+    search is for. With TF-IDF ranking this is what drafting always did."""
+    if hits and clears_gate(hits[0]):
+        return hits[0]
+    return None
+
+
 def draft_capa(cluster: dict, k: int = 3) -> dict:
     hits = search(_cluster_query(cluster), k=k, component=cluster["component"])
-    strong = [h for h in hits if h["score"] >= PRECEDENT_MIN_SCORE]
-    precedent = strong[0] if strong else None
+    precedent = choose_precedent(hits)
+    # The ticket cites what its 5-Why stands on, so with no precedent it cites
+    # nothing rather than list a record the chain calls unconfirmed. With one,
+    # the other matches that clear the same gate go with it, precedent first.
+    cited = [h["capa_id"] for h in hits if clears_gate(h)] if precedent else []
 
     cost = _breakdown_costs().get(cluster["component"], 20000)
     # Value at risk across the whole lot, not just the units that already
@@ -133,7 +166,7 @@ def draft_capa(cluster: dict, k: int = 3) -> dict:
             "q_value": cluster["q_value"], "survives_fdr": cluster["survives_fdr"],
         },
         "five_why": build_five_why(cluster, precedent),
-        "cited_capa_ids": [h["capa_id"] for h in strong],
+        "cited_capa_ids": cited,
         "recommended_corrective": (
             precedent["corrective_action"] if precedent
             else f"Quarantine and inspect the remaining {at_risk} units in {cluster['batch_id']}."

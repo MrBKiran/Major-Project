@@ -1,21 +1,35 @@
 """
 CAPA/RCA corpus — generation and retrieval.
 
-Retrieval is TF-IDF + cosine similarity rather than sentence embeddings. For a
-corpus this size (~150 short, highly domain-specific documents that share a
-controlled vocabulary — "impeller", "seal", "weep", "NBR", "FKM"), lexical
-overlap IS the signal, and TF-IDF has two practical advantages here: it needs
-no multi-gigabyte model download on a memory-constrained machine, and it can
-name the exact terms that drove a match, which is worth more in an RCA audit
-trail than an opaque similarity score.
+Retrieval ranks by meaning, with sentence embeddings (app/rca/embeddings.py),
+and keeps TF-IDF for two jobs: naming the exact terms a query shares with a
+document (worth more in an RCA audit trail than an opaque similarity score),
+and standing in whenever the embedding model is not available, exactly as
+search worked before.
 
-`search()` is the seam — swapping in embeddings later means reimplementing one
-function, not touching the agent.
+Why embeddings rank: a warranty note rarely uses the corpus's controlled
+vocabulary ("impeller", "seal", "weep", "NBR", "FKM"). "Coolant seeping out
+around the pump shaft" shares almost nothing with "impeller seal weep". On
+paraphrased queries the right record is in the top 5 for 47% of them with
+TF-IDF and 87-93% with embeddings. A fusion of the two rankings was tried and
+does worse than embeddings alone: TF-IDF's ordering of documents that share
+only generic words ("pump", "oil") drags the right one down.
+
+For CAPA drafts (draft.py), on the same paraphrases the precedent a draft cites
+is the right defect mode 42 times in 60 where TF-IDF managed 20, and a wrong
+one 18 times against 26. For the demo's water-pump cluster it is
+CAPA-2023-0871, the record behind the scripted defect, for every combination
+of the seeded technician notes; TF-IDF cited it for 1 of the 7.
+
+The cost: a query about nothing in the corpus ("a quote for new floor mats")
+can still return records, because every text has some nearest neighbour.
+ml/train/eval_capa_search.py has all the numbers.
+
+Each hit keeps `score` (the TF-IDF cosine, as before) and adds `semantic_score`.
 """
 
 from __future__ import annotations
 
-import datetime as dt
 import random
 import re
 from functools import lru_cache
@@ -165,6 +179,7 @@ def generate_corpus(n: int = 150, seed: int = 77) -> int:
     for doc in docs:
         (CORPUS_DIR / f"{doc['capa_id']}.md").write_text(as_markdown(doc), encoding="utf-8")
     _load_corpus.cache_clear()
+    _doc_embeddings.cache_clear()
     return len(docs)
 
 
@@ -190,6 +205,11 @@ def _parse(md: str) -> dict:
     }
 
 
+def _blob(d: dict) -> str:
+    return (f"{d['component']} {d['plant']} {d['defect_mode']} {d['root_cause']} "
+            f"{' '.join(d['five_why'])} {d['corrective_action']} {d['preventive_action']}")
+
+
 @lru_cache(maxsize=1)
 def _load_corpus() -> tuple[list[dict], TfidfVectorizer, object]:
     paths = sorted(CORPUS_DIR.glob("CAPA-*.md"))
@@ -198,11 +218,7 @@ def _load_corpus() -> tuple[list[dict], TfidfVectorizer, object]:
             f"No CAPA corpus in {CORPUS_DIR} — run `python -m app.rca.corpus` to generate it."
         )
     docs = [_parse(p.read_text(encoding="utf-8")) for p in paths]
-    blobs = [
-        f"{d['component']} {d['plant']} {d['defect_mode']} {d['root_cause']} "
-        f"{' '.join(d['five_why'])} {d['corrective_action']} {d['preventive_action']}"
-        for d in docs
-    ]
+    blobs = [_blob(d) for d in docs]
     # 1-2 grams: "seal compound" and "pressure decay" carry meaning their
     # individual words don't.
     vectorizer = TfidfVectorizer(stop_words="english", ngram_range=(1, 2), min_df=1)
@@ -210,28 +226,60 @@ def _load_corpus() -> tuple[list[dict], TfidfVectorizer, object]:
     return docs, vectorizer, matrix
 
 
-def search(query: str, k: int = 5, component: str | None = None) -> list[dict]:
-    docs, vectorizer, matrix = _load_corpus()
-    sims = cosine_similarity(vectorizer.transform([query]), matrix)[0]
+# Below this an embedding match is too weak to return on its own: it is the
+# best-match score of a typical unrelated query (the median over the 20 in
+# ml/train/eval_capa_search.py's NOISE_CALIBRATION). A document that shares a
+# term with the query is returned whatever its embedding score.
+SEMANTIC_MIN_SCORE = 0.16
 
-    order = sims.argsort()[::-1]
+
+@lru_cache(maxsize=1)
+def _doc_embeddings():
+    from app.rca import embeddings  # noqa: PLC0415
+    docs, _, _ = _load_corpus()
+    return embeddings.embed([_blob(d) for d in docs])
+
+
+def search(query: str, k: int = 5, component: str | None = None,
+           mode: str = "semantic") -> list[dict]:
+    """Top-k CAPA records for `query`, by meaning when the embedding model is
+    available. mode "tfidf" ranks by shared terms only, as search used to."""
+    docs, vectorizer, matrix = _load_corpus()
+    q_vec = vectorizer.transform([query])
+    lexical = cosine_similarity(q_vec, matrix)[0]
+
+    semantic = None
+    if mode != "tfidf":
+        doc_emb = _doc_embeddings()
+        if doc_emb is not None:
+            from app.rca import embeddings  # noqa: PLC0415
+            q_emb = embeddings.embed([query])
+            if q_emb is not None:
+                semantic = doc_emb @ q_emb[0]
+
+    if semantic is None:
+        order = list(lexical.argsort()[::-1])
+        keep = [i for i in order if lexical[i] > 0.0]
+    else:
+        order = sorted(range(len(docs)), key=lambda i: -semantic[i])
+        keep = [i for i in order if lexical[i] > 0.0 or semantic[i] >= SEMANTIC_MIN_SCORE]
+
     hits = []
     feature_names = vectorizer.get_feature_names_out()
-    q_vec = vectorizer.transform([query])
     q_terms = {feature_names[i] for i in q_vec.nonzero()[1]}
 
-    for idx in order:
+    for idx in keep:
         if len(hits) >= k:
             break
         doc = docs[idx]
         if component and doc["component"] != component:
             continue
-        if sims[idx] <= 0.0:
-            continue
         d_terms = {feature_names[i] for i in matrix[idx].nonzero()[1]}
         hits.append({
             **doc,
-            "score": round(float(sims[idx]), 4),
+            "score": round(float(lexical[idx]), 4),
+            "semantic_score": None if semantic is None else round(float(semantic[idx]), 4),
+            "retrieval": "tfidf" if semantic is None else "semantic",
             # The terms that actually drove the match — an RCA reviewer can see
             # why this document was retrieved instead of taking it on faith.
             "matched_terms": sorted(q_terms & d_terms)[:8],

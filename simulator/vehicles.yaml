@@ -295,7 +295,10 @@ vehicles:
       # is not, on noise alone. Raising the arc to 0.38 did not change it, and
       # lowering the model's confidence floor reintroduced false positives on
       # the MH12AB1002 control, so the miss is left standing rather than tuned
-      # away. Do not build a slide beat on this vehicle being alerted.
+      # away. Do not build a slide beat on this vehicle being alerted by M2.
+      # M4 (unsupervised, load-conditioned) does flag it: coolant runs ~1 °C
+      # above what the engine load explains — "something is off" before M2
+      # can name the part.
       degradation: water_pump_impeller_wear
       progress_at_t0: 0.29
       expected_prediction: { component: water_pump, failure_prob: 0.58, days_to_failure: 23, severity: P3 }

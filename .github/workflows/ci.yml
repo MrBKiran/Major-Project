@@ -1,0 +1,163 @@
+# Runs every test suite on each push and pull request, so a break like the
+# unpinned-scipy forecast failure shows up on the PR instead of on demo day.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, models, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      db:
+        image: timescale/timescaledb:latest-pg16
+        env:
+          POSTGRES_USER: autosaarthi
+          POSTGRES_PASSWORD: autosaarthi
+          POSTGRES_DB: autosaarthi
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U autosaarthi"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://autosaarthi:autosaarthi@localhost:5432/autosaarthi
+      MQTT_HOST: localhost
+      MQTT_PORT: "1883"
+    steps:
+      - uses: actions/checkout@v4
+
+      # Started here rather than as a service: the broker needs the repo's
+      # config file, and services start before the checkout exists.
+      - name: Start the MQTT broker
+        run: >-
+          docker run -d --name mqtt -p 1883:1883
+          -v "$PWD/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+          eclipse-mosquitto:2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"  # the version docs/running.md asks for
+          cache: pip
+
+      # PyPI's Linux build of torch bundles CUDA (several GB). The CPU build is
+      # all training and the tests need, and it satisfies torch==2.5.1 in
+      # requirements.txt, so pip keeps it.
+      - name: Install PyTorch (CPU build)
+        run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: huggingface-${{ hashFiles('backend/app/config.py') }}
+
+      # Fetched up front so a download failure fails here, by name, instead of
+      # the CAPA search tests quietly skipping to the TF-IDF fallback.
+      - name: Download the CAPA search model
+        working-directory: backend
+        run: >-
+          python -c "from app.config import settings;
+          from sentence_transformers import SentenceTransformer;
+          SentenceTransformer(settings.capa_embedding_model, device='cpu')"
+
+      - name: Lint
+        run: ruff check backend ml simulator
+
+      - name: Train the models (not in git)
+        run: python ml/train/train_all.py
+
+      - name: The committed metrics are unchanged by training
+        run: git diff --exit-code -- ml/artifacts
+
+      - name: Backend tests
+        working-directory: backend
+        run: python -m pytest tests -q --ignore=tests/test_tenancy.py --ignore=tests/test_auth_revocation.py
+
+      - name: Seed the demo database
+        working-directory: backend
+        run: |
+          python -m app.db.seed
+          python -m app.db.tenancy_seed --reset
+          python -m app.db.history_seed
+          python -m app.db.demand_seed
+          python scripts/seed_telemetry.py
+
+      - name: Live-server tests (tenant isolation, session revocation)
+        working-directory: backend
+        run: |
+          uvicorn app.main:app --port 8010 > "$RUNNER_TEMP/uvicorn.log" 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8010/api/health/live >/dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:8010/api/health
+          python -m pytest tests/test_tenancy.py tests/test_auth_revocation.py -q
+
+      - name: Backend log
+        if: failure()
+        run: cat "$RUNNER_TEMP/uvicorn.log" || true
+
+  web:
+    name: Web app and shared packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # package-lock.json is written on Windows, where npm leaves out the Linux
+      # builds of these two native packages. Add them without touching the lockfile.
+      - name: Add the Linux native builds
+        run: |
+          LCSS=$(node -p "require('./frontend/node_modules/lightningcss/package.json').version" 2>/dev/null || node -p "require('lightningcss/package.json').version")
+          OXIDE=$(node -p "require('./frontend/node_modules/@tailwindcss/oxide/package.json').version" 2>/dev/null || node -p "require('@tailwindcss/oxide/package.json').version")
+          npm install --no-save --no-audit --no-fund -w frontend "lightningcss-linux-x64-gnu@$LCSS" "@tailwindcss/oxide-linux-x64-gnu@$OXIDE"
+
+      - name: Tests (web, core, tokens)
+        run: npm test
+
+      - name: Build
+        run: npm run build -w frontend
+
+  mobile:
+    name: Phone app
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install
+        run: npm ci
+        working-directory: mobile
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+        working-directory: mobile
+
+      - name: Lint
+        run: npm run lint
+        working-directory: mobile
+
+      - name: Tests
+        run: npm test -- --ci
+        working-directory: mobile
