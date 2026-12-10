@@ -13,7 +13,6 @@ Bound into tools/registry.invoke() at startup, so no agent can route around it.
 from __future__ import annotations
 
 import time
-from typing import Any
 
 from app.events import bus
 from app.ueba import baseline, sequence

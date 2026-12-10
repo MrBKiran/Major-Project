@@ -109,7 +109,7 @@ def classify_health(window: pd.DataFrame, odometer_km: float = 0.0) -> dict[str,
 
 def predict_component_failure(window: pd.DataFrame, odometer_km: float = 0.0) -> dict[str, Any]:
     clf_bundle, reg_bundle = _load_m2()
-    clf, label_map, feats, components = (
+    clf, label_map, feats, _components = (
         clf_bundle["model"], clf_bundle["label_map"], clf_bundle["features"], clf_bundle["components"],
     )
     reg = reg_bundle["model"]
