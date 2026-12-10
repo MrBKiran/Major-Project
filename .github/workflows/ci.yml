@@ -47,8 +47,28 @@ jobs:
           python-version: "3.11"  # the version docs/running.md asks for
           cache: pip
 
+      # PyPI's Linux build of torch bundles CUDA (several GB). The CPU build is
+      # all training and the tests need, and it satisfies torch==2.5.1 in
+      # requirements.txt, so pip keeps it.
+      - name: Install PyTorch (CPU build)
+        run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+
       - name: Install Python packages
         run: pip install -r requirements.txt
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: huggingface-${{ hashFiles('backend/app/config.py') }}
+
+      # Fetched up front so a download failure fails here, by name, instead of
+      # the CAPA search tests quietly skipping to the TF-IDF fallback.
+      - name: Download the CAPA search model
+        working-directory: backend
+        run: >-
+          python -c "from app.config import settings;
+          from sentence_transformers import SentenceTransformer;
+          SentenceTransformer(settings.capa_embedding_model, device='cpu')"
 
       - name: Lint
         run: ruff check backend ml simulator

@@ -23,7 +23,7 @@ UEBA security layer.
 | Fleet screenplay (`simulator/vehicles.yaml`) | ✅ 10 vehicles, 5 degradation models, scripted edge cases |
 | Tool registry (`backend/app/tools/`) | ✅ 30 tools registered, typed, UEBA-gated |
 | UEBA Layer A — policy matrix | ✅ 7 agents, allow/deny, rate limits, data scope |
-| UEBA Layer B — behavioural baseline | ✅ cold-start heuristics; IsolationForest pending training data |
+| UEBA Layer B — behavioural baseline | ✅ trained per agent on recorded agent runs: IsolationForest + each feature's normal range + the agent's quiet hours. 0.06–0.62% false alarms on held-out traffic, where the cold-start rules it replaces gave 1.3–26%; all 6 simulated attacks caught by Layer B alone. `ml/artifacts/ueba_metrics.json` |
 | UEBA Layer C — sequence + injection | ✅ plan deviation + prompt-injection screening |
 | Tamper-evident audit log | ✅ SHA-256 hash chain + `/api/ueba/verify-chain` — cross-process safe (`filelock`, see `app/ueba/audit.py`) |
 | Red Team harness | ✅ 5 attacks, real calls through the real guard |
@@ -31,14 +31,14 @@ UEBA security layer.
 | MQTT → Timescale ingest | ✅ `backend/app/ingest.py` — verified live against a real simulator burst |
 | Historical parc + service records | ✅ `backend/app/db/history_seed.py` — 510 vehicles, 1169 records across 10 batches |
 | ML M1 — health classifier | ✅ DecisionTree (best of 7 models compared), 66.0% acc / 0.656 macro-F1 on synthetic holdout — the known weak point, see `ml/artifacts/m1_metrics.json` |
-| ML M2 — component + wear-progress | ✅ XGBoost, **96.2%** component acc, 0.076 progress MAE (≈1.5 days) — **9/10 fleet components** match `vehicles.yaml`, control vehicle correctly silent |
+| ML M2 — component + wear-progress | ✅ XGBoost, **96.2%** component acc, 0.076 progress MAE (≈1.5 days) — **9/10 fleet components** match `vehicles.yaml`, control vehicle correctly silent. A GRU on the raw telemetry was compared (macro-F1 0.954 vs 0.966) and XGBoost stays: `ml/artifacts/m2_sequence_metrics.json` |
 | Model training | ✅ `python ml/train/train_all.py` — the trained models are not in git; this rebuilds all of them and leaves the committed metrics untouched |
 | ML M3 — demand forecaster | ✅ SARIMAX(1,1,1)(1,1,1,7) + bottom-up predicted-failure load; overload flags + same-city redistribution |
-| ML M4 — vehicle anomaly | ⚠️ built but **not demo-ready** — recall at noise level; drive-cycle load confounds deviation-from-nominal. See `ml/artifacts/m4_metrics.json`. The same IsolationForest *does* work agent-side in `ueba/baseline.py` |
+| ML M4 — vehicle anomaly | ✅ predicts each sensor from engine load and speed, and flags what load cannot explain: **99.5%** of early-wear vehicles caught at 0.9% false alarms, where the original IsolationForest caught 2.8%. An LSTM version is in the comparison: `ml/artifacts/m4_metrics.json` |
 | LangGraph Master + Data Analysis + Diagnosis | ✅ `backend/app/graph/` |
 | Customer Engagement + Scheduling agents | ✅ persuasion policy in `config/strategies.yaml`; objection handling re-ranks slots and books for real |
 | Feedback agent | ✅ own run + declared plan (G3-authorized); CSAT + write-back closes the loop |
-| Mfg Quality / RCA-CAPA | ✅ Fisher exact + Benjamini-Hochberg FDR clustering, TF-IDF CAPA retrieval, grounded 5-Why with citations — rediscovers the hidden ground-truth cluster |
+| Mfg Quality / RCA-CAPA | ✅ Fisher exact + Benjamini-Hochberg FDR clustering, CAPA retrieval by sentence embeddings (TF-IDF fallback; `ml/artifacts/capa_search_metrics.json`), grounded 5-Why with citations — rediscovers the hidden ground-truth cluster |
 | LLM router | ✅ `backend/app/llm/router.py` — Groq → Gemini → DEMO_MODE fixtures; runs with no API keys |
 | Red team (all 5 attacks) | ✅ 5/5 blocking correctly; hash chain verifies |
 | **Multi-tenant RBAC (humans/orgs)** | ✅ `config/access_policy.yaml` + `backend/app/auth/` — 8 roles across 5 org kinds, row scoping + PII redaction, **18 isolation tests** |

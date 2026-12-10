@@ -93,6 +93,16 @@ pip install -r requirements.txt
 * The first line makes a private box (`.venv`) for the Python packages.
 * After the second line your prompt starts with `(.venv)`. That means the box is on.
 * The install takes a few minutes. Warnings in yellow are fine; red `ERROR` lines are not.
+* It includes PyTorch (about 200 MB on Windows), which the deep-learning models and the CAPA
+  search use. If the install stops with `MemoryError`, install PyTorch on its own first, then run
+  the last line again:
+
+  ```powershell
+  pip install --no-cache-dir torch==2.5.1
+  ```
+
+  On Linux, use `pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu` instead:
+  the default Linux build bundles NVIDIA libraries and is several GB.
 
 ### 3.3 Install the web app and the shared packages (Node)
 
@@ -176,7 +186,7 @@ Each prints a short summary such as `[seed] 10 vehicles, 11 service centres…`.
 
 The trained prediction models are **not stored in git**, so a fresh copy of the project has none, and
 the backend's health check says `ml_artifacts` is not ok until they exist. One command builds all of
-them (about a minute). From the project root, with `(.venv)` on:
+them: M1, M2, M4 and the UEBA behaviour baseline (a few minutes). From the project root, with `(.venv)` on:
 
 ```powershell
 python ml/train/train_all.py
@@ -187,6 +197,21 @@ exactly as they were, because those record the reviewed run. If you do want the 
 `--update-metrics`. The AI4I comparison table in `m2_metrics.json` needs the dataset file
 `data/raw/ai4i2020.csv`; without it that table comes out empty, which is another reason the default
 keeps the saved copy.
+
+The CAPA search model is not trained here. The first time the backend searches the CAPA records it
+downloads a small language model (about 90 MB) from Hugging Face and keeps it. Without internet it
+searches by shared words instead, and says so once in the backend window.
+
+**Optional, for the report.** Two comparison runs write their own results to `ml/artifacts/`:
+
+```powershell
+python ml/train/train_m2_sequence.py    # GRU on raw telemetry vs M2's XGBoost, about 5 minutes
+python ml/train/eval_capa_search.py     # CAPA search: embeddings vs word matching, about a minute
+```
+
+The UEBA baseline learns from recorded agent runs in `ml/train/agent_runs.json`. To record them again
+after changing the agents, run `python scripts/capture_agent_runs.py` in `backend`. It runs the agents
+for real, so it adds bookings to the demo; reset the demo afterwards (section 8).
 
 You only do section 3 once. To put the demo back to its starting state later, see
 [section 8](#8-day-to-day-cheat-sheet).
@@ -466,6 +491,7 @@ python -m app.auth.manage create-user --email a@b.com --name "A B" --org ORG-RAM
 | Phone cannot reach the backend | Wrong address for where it runs | Emulator: nothing to set. USB: `adb reverse` lines in step C. Wi-Fi: `EXPO_PUBLIC_API_URL` and `--host 0.0.0.0` in step D |
 | The build fails with a very long file path | Old CMake | Install CMake 3.31 or newer from Android Studio's SDK Manager, then `npx expo prebuild --platform android` again |
 | Nothing is in the sign-in code box on the phone | The code goes to the backend window, not a real SMS | Read it from Window 2. A real SMS needs `SMS_PROVIDER=twilio` and Twilio settings |
+| `CAPA search is TF-IDF only (…)` in the backend window | The CAPA search model could not be loaded: no internet the first time, or `CAPA_SEMANTIC_SEARCH=0` | Search still works, by shared words. Connect once and restart the backend to download the model |
 | Voice or a smarter assistant does not work | `DEMO_MODE=1` answers from saved examples | Add `GROQ_API_KEY` to `.env`, set `DEMO_MODE=0`, restart the backend |
 
 Still stuck? The backend window prints every request and every error with a request id; the browser
