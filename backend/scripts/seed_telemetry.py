@@ -57,6 +57,12 @@ def seed_vin(session, doc: dict, spec: dict, ticks: int, now: dt.datetime) -> st
             fuel_pressure=row.get("fuel_pressure"), battery_voltage=row.get("battery_voltage"),
             tyre_pressure=row.get("tyre_pressure"), brake_fluid_pct=row.get("brake_fluid_pct"),
             speed=row.get("speed"), ambient_temp=row.get("ambient_temp"),
+            # The engine-context signals: the models were trained with them, and
+            # M4 needs them to tell a hard-working engine from a worn one.
+            throttle_position=row.get("throttle_position"),
+            intake_air_temp=row.get("intake_air_temp"), maf_rate=row.get("maf_rate"),
+            engine_load=row.get("engine_load"),
+            intake_manifold_pressure=row.get("intake_manifold_pressure"),
             drive_state=derive_drive_state(row), dtc_codes=row.get("dtc_codes") or [],
         ))
     last = rows[-1]
