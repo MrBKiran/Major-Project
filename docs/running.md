@@ -315,7 +315,9 @@ do not need to set anything.
    adb devices
    ```
 
-   (`adb` comes with Android Studio, in `platform-tools`.) You should see one device marked `device`.
+   (`adb` comes with Android Studio, in `platform-tools`. Without Android Studio, download Google's
+   **SDK Platform-Tools** for Windows, unzip it, and run `adb` from that folder.) You should see one
+   device marked `device`.
 3. Tell the phone that "localhost" means your computer:
 
    ```powershell
@@ -323,6 +325,7 @@ do not need to set anything.
    adb reverse tcp:8010 tcp:8010
    ```
 
+   Run these two again whenever you unplug and re-plug the phone.
 4. Start the app, pointing it at the backend:
 
    ```powershell
@@ -331,8 +334,12 @@ do not need to set anything.
    npx expo start --localhost --port 8081
    ```
 
+   In Command Prompt instead of PowerShell, the middle line is
+   `set EXPO_PUBLIC_API_URL=http://localhost:8010`.
 5. Install the app on the phone using the **development build** below (the Play Store's Expo Go can be
    a version behind this project and refuse to open it).
+6. Open **AutoSaarthi** on the phone. Over USB it finds your computer by itself, because of step 3,
+   so there is nothing to set in the app.
 
 ### D. A real phone on the same Wi-Fi
 
@@ -348,7 +355,19 @@ do not need to set anything.
    npx expo start --port 8081
    ```
 
+   In Command Prompt instead of PowerShell, the middle line is
+   `set EXPO_PUBLIC_API_URL=http://192.168.1.20:8010`. If Windows asks whether Node.js may use the
+   network, allow it: the phone loads the app's code from this window.
 4. Install the development build (below) on the phone.
+5. Tell the app where your computer is. A development build looks for the code on the phone itself
+   ("localhost"), so on Wi-Fi it first shows a red screen saying **Unable to load script**. Shake the
+   phone to open the developer menu, tap **Change Bundle Location**, type your computer's address with
+   port 8081 (for example `192.168.1.20:8081`) and tap **Apply Changes**. The app reloads from your
+   computer.
+
+The phone remembers that address. If your computer's address changes (on another Wi-Fi network, for
+example), do step 5 again. The dialog may suggest an address under the box: that is the computer that
+built the app, so use it only if it matches the address from step 1.
 
 Google sign-in does not work over a plain `http://192...` address. Use email or phone sign-in.
 
