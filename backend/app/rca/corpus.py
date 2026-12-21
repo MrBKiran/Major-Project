@@ -15,7 +15,6 @@ function, not touching the agent.
 
 from __future__ import annotations
 
-import datetime as dt
 import random
 import re
 from functools import lru_cache
