@@ -61,7 +61,8 @@ def vehicle_info(vin: str) -> dict | None:
         v = session.get(Vehicle, vin)
         if not v:
             return None
-        return {"vin": v.vin, "model": v.model, "batch_id": v.batch_id,
+        return {"vin": v.vin, "model": v.model, "variant": v.variant, "oem": v.oem,
+                "batch_id": v.batch_id,
                 "plant": v.plant, "odometer": v.odometer, "city": v.city,
                 "drive_cycle": v.drive_cycle, "owner_id": v.owner_id}
 
