@@ -37,6 +37,7 @@ from app.auth.sessions import (
     respond,
     session_transport,
 )
+from app.auth.signup import create_owner, new_user_id, signup_open
 from app.auth.sms import SmsSender, get_sms_sender, render_message
 from app.config import settings
 from app.db.session import engine
@@ -77,11 +78,12 @@ def _google_refusal(ip: str, reason: str, status: int, message: str,
 
 
 def _resolve_google_user(claims: GoogleClaims):
-    """The provisioned user this Google account is, linking it on first use.
+    """The user this Google account is, linking it on first use.
 
     Returns (user, None) or (None, reason). The account is bound to Google's `sub`;
-    the email is consulted only when no account is linked yet, and only to attach a
-    Google account to a user an administrator already created.
+    the email is consulted only when no account is linked yet: to attach a Google
+    account to a user an administrator already created, or, when no user has that
+    address and owner sign-up is open, to create a new vehicle owner.
     """
     with engine.begin() as conn:
         columns = "id, email, full_name, is_active, token_version"
@@ -96,7 +98,15 @@ def _resolve_google_user(claims: GoogleClaims):
             user = conn.execute(text(f"SELECT {columns} FROM users WHERE email = :e"),
                                 {"e": claims.email.strip().lower()}).first()
             if user is None:
-                return None, "not_registered"
+                # Nobody has this address. With owner sign-up open, a verified Google
+                # account becomes a new vehicle owner (never staff): app/auth/signup.py.
+                if not signup_open():
+                    return None, "not_registered"
+                user = create_owner(conn, user_id=new_user_id("g"), login_email=claims.email,
+                                    name=(claims.name or claims.email.split("@")[0]).strip(),
+                                    email=claims.email.strip().lower())
+                if user is None:
+                    return None, "cannot_provision"
 
         if not user.is_active:
             return None, "deactivated"
@@ -159,6 +169,7 @@ async def google_login(req: GoogleLoginRequest, request: Request,
             "not_registered": "this Google account is not registered with AutoSaarthi",
             "deactivated": "user is deactivated",
             "identity_conflict": "this account is already linked to a different Google account",
+            "cannot_provision": "could not create an account for this Google account; try again",
         }
         raise _google_refusal(ip, reason, 403, messages[reason], subject=claims.email)
 

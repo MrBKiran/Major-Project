@@ -196,6 +196,7 @@ export function createClient({ baseUrl, store, fetch: fetchImpl = fetch, onSigne
   return {
     get: <T = unknown>(path: string) => request<T>('GET', path),
     post: <T = unknown>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
+    patch: <T = unknown>(path: string, body: unknown) => request<T>('PATCH', path, body),
     del: <T = unknown>(path: string) => request<T>('DELETE', path),
     upload,
 

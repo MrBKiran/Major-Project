@@ -106,9 +106,10 @@ it('picks the car that has something to say', async () => {
   expect(server.calls.some((c) => c.path === `/api/vehicles/${VIN}/service`)).toBe(true);
 });
 
-it('says so when no car is registered', async () => {
+it('with no car yet, asks the owner to add one', async () => {
   await open(service(), { vehicles: [] });
-  expect(await screen.findByText(/no car is registered/i)).toBeOnTheScreen();
+  expect(await screen.findByText('Add your car')).toBeOnTheScreen();
+  expect(screen.getByLabelText('VIN')).toBeOnTheScreen();
 });
 
 it('offline, says so and tries again on request', async () => {

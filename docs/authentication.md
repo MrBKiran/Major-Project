@@ -27,8 +27,8 @@ enforced in one place.
 | Method | Endpoint | Who | Notes |
 |---|---|---|---|
 | Email + password | `POST /api/auth/login` | any role | PBKDF2-HMAC-SHA256, 600k iterations; hashes made at a lower cost are upgraded on the next successful login |
-| Google | `POST /api/auth/google` | any role, **pre-provisioned users only** | Google proves who you are; it does not decide who may use AutoSaarthi. Bound to Google's `sub`, never the email |
-| Phone number + code | `POST /api/auth/otp/request`, `/otp/verify` | **`vehicle_owner` only** | SMS is only as strong as the phone number's owner (SIM-swap), so no role that reads other people's data may be reached this way |
+| Google | `POST /api/auth/google` | any role; a new **owner** may sign up with it (`OWNER_SIGNUP`) | Google proves who you are; it does not decide what you may do. Bound to Google's `sub`, never the email. Staff are always pre-provisioned |
+| Phone number + code | `POST /api/auth/otp/request`, `/otp/verify` | **`vehicle_owner` only**; a new number signs up when `OWNER_SIGNUP=open` | SMS is only as strong as the phone number's owner (SIM-swap), so no role that reads other people's data may be reached this way |
 | Second factor (TOTP) | `POST /api/auth/mfa/verify` (+ enrol/confirm/disable/recovery) | roles marked `mfa_required` | authenticator app + 10 single-use recovery codes |
 
 `GET /api/auth/config` (public) says which of these this deployment offers, so the login screen
@@ -131,6 +131,8 @@ Everything is an environment variable (see [`.env.example`](../.env.example)).
 | `SMS_PROVIDER` | `console` | `console` logs the code (dev only, refused in production), `twilio`, or `none` |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM` | | Real SMS |
 | `OTP_SMS_TEMPLATE` | see `.env.example` | In India the operator must have this exact text registered (TRAI DLT) |
+| `OWNER_SIGNUP` | `open` | `open`: a vehicle owner the service does not know yet makes an account by signing in with a phone code or Google. `closed`: only owners a service centre registered (and staff an administrator created) can sign in |
+| `OWNER_SIGNUP_REGIONS` | `IN` | Comma-separated countries (ISO codes) whose mobile numbers may sign up. A number outside them is texted nothing — this stops SMS-pumping fraud running up the SMS bill |
 | `PUSH_PROVIDER` | `console` | App notifications: `console` logs them (dev only — off in production, since they carry appointment details), `expo`, or `none` |
 | `EXPO_ACCESS_TOKEN` | | Only if the Expo project enforces enhanced push security |
 
@@ -144,7 +146,7 @@ weak, if `MFA_ENCRYPTION_KEY` is missing or malformed, or if the SMS template ca
    `http://localhost:5173` but **not** a raw IP or plain HTTP elsewhere — so it cannot work from a
    phone at `http://192.168.x.x:5173`; use an HTTPS tunnel or hostname for that.
 3. Put the client id in `GOOGLE_CLIENT_ID`. The button appears; nothing else to do.
-4. Provision the people who may use it (below) — an unknown Google account is refused.
+4. Provision staff (below). An unknown Google account becomes a vehicle owner when `OWNER_SIGNUP=open`, and is refused when it is `closed`.
 
 **The mobile app** uses Google's own sign-in sheet (`@react-native-google-signin`) and sends the ID
 token to the same `POST /api/auth/google`, so nothing changes on the server. It asks Google for a
@@ -183,6 +185,30 @@ python -m app.auth.manage reset-mfa --email a@b.com              # lost authenti
 A user created without a password can only come in by Google or a phone code. Vehicle owners
 need no provisioning: the first sign-in with a number that is on a `customers` row creates the
 account and links the customer records.
+
+### Owner sign-up
+
+With `OWNER_SIGNUP=open` (the default) a new owner needs nobody's help:
+
+* **By phone.** A number nobody has, in an allowed region, is texted a code like any other. Entering
+  it creates the account: a `vehicle_owner` membership and the owner's own customer record
+  (`CUST-U-…`). The code request answers the same way for every number, so the screen still never
+  says whether a number was already known.
+* **By Google.** A Google account whose email belongs to nobody becomes an owner account the same
+  way. An email that belongs to a staff member signs in as that staff member, as before; sign-up
+  never adds an owner role to staff.
+* **Then they add their car** (`POST /api/me/cars`): VIN, registration number, make and model. A
+  VIN or number plate another owner already has is refused without saying whose, and the owner is
+  told to ask their service centre to transfer it. A dealer-registered owner's cars appear without
+  this step.
+
+The owner manages the rest themselves under `/api/me` (Account in both apps): name, email,
+language, preferred centre, whether they may be notified or called, their cars, and **deleting the
+account**. Deleting removes the cars they added and everything about them, their own record,
+assistant history, devices, second factor, identities and sessions; a dealer's records stay with the
+dealer, unlinked and with contact turned off; the access audit stays (numbers in it are masked).
+They type "delete my account" to confirm. Only the `vehicle_owner` role can use `/api/me` — not
+even a platform admin, whose `*` grant would otherwise reach it.
 
 An administrator can also end someone's sessions (`POST /api/auth/users/{id}/revoke-sessions`) or
 reset their second factor (`POST /api/auth/users/{id}/reset-mfa`) through the API.

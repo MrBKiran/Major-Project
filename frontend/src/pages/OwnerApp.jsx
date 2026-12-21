@@ -44,6 +44,7 @@ import { Segmented } from "./owner/Segmented.jsx";
 import { ToastProvider, useToast } from "./owner/Toast.jsx";
 import { WaitCalc } from "./owner/WaitCalc.jsx";
 import { HealthRing, OwnerStage } from "./owner/Stage.jsx";
+import OwnerAccount, { Onboarding } from "./owner/OwnerAccount.jsx";
 
 /** Readings taken with the ignition off are not evidence of wear — the backend's
  *  `latest_reading` filters to engine-running rows before quoting a number, so
@@ -94,6 +95,9 @@ export default function OwnerApp({ standalone = false }) {
   }, []);
   const [booking, setBooking] = useState(null);
   const [service, setService] = useState(null);
+  // A new owner with no car yet is shown how to add one, not an error.
+  const [noCar, setNoCar] = useState(false);
+  const [reloads, setReloads] = useState(0);
 
   const load = useCallback((v) => {
     // The service view is read only for its costs, so a failed read leaves the
@@ -110,13 +114,14 @@ export default function OwnerApp({ standalone = false }) {
   useEffect(() => {
     api.get("/api/fleet", { limit: 20 })
       .then((d) => {
-        if (!d.vehicles.length) { setError("No vehicle registered to this account."); return; }
+        if (!d.vehicles.length) { setNoCar(true); return; }
+        setNoCar(false);
         const v = (d.vehicles.find((x) => x.severity) || d.vehicles[0]).vin;
         setVin(v);
         load(v);
       })
       .catch((e) => setError(e.message || String(e)));
-  }, [load]);
+  }, [load, reloads]);
 
   const t = tokens(night);
   const top = (detail?.predictions || []).find((p) => p.severity) || null;
@@ -133,7 +138,14 @@ export default function OwnerApp({ standalone = false }) {
     ? upcoming
     : booking || upcoming;
 
-  const content = error ? (
+  const content = screen === "account" ? (
+    <div className="space-y-4 p-4">
+      <ScreenHeader title="Account" back={() => setScreen("home")} />
+      <OwnerAccount />
+    </div>
+  ) : noCar ? (
+    <Onboarding onDone={() => setReloads((n) => n + 1)} />
+  ) : error ? (
     <div style={{ padding: 24 }}>
       <Meta night={night}>Unavailable</Meta>
       <p style={{ fontFamily: SANS, fontSize: 15, color: t.dim, marginTop: 8 }}>{error}</p>
@@ -188,6 +200,16 @@ export default function OwnerApp({ standalone = false }) {
         <div style={{ display: "flex", justifyContent: "flex-end", padding: "10px 14px 0" }}>
           <button
             type="button"
+            onClick={() => setScreen("account")}
+            style={{
+              border: "none", background: "transparent", padding: "8px 6px", minHeight: 44,
+              fontFamily: SANS, fontSize: 13, color: t.dim, cursor: "pointer",
+            }}
+          >
+            Account
+          </button>
+          <button
+            type="button"
             onClick={logout}
             style={{
               border: "none", background: "transparent", padding: "8px 6px", minHeight: 44,
@@ -208,7 +230,7 @@ export default function OwnerApp({ standalone = false }) {
     <NightProvider value={night}>
 <ToastProvider>
     <div className="mx-auto max-w-[1280px]">
-      {!detail || error ? (
+      {!detail || error || noCar ? (
         <WebPanel>{body}</WebPanel>
       ) : screen === "home" ? (
         // The dashboard: the car, the decision, the readings, the history.

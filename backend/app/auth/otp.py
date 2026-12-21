@@ -7,10 +7,12 @@ the newest one counts, and it is stored as a keyed hash so a database dump gives
 attacker nothing to grind offline.
 
 A challenge row is written for EVERY request, including numbers that belong to no
-one. Nothing is texted for those, but the row means a request costs the same and
-leaves the same trace whether or not the number is real — and a `verify` for an
-unknown number fails through the same path as a wrong code. Whether a number belongs
-to a customer is precisely what a stranger would like to learn.
+one. With owner sign-up closed nothing is texted for those, but the row means a
+request costs the same and leaves the same trace whether or not the number is real —
+and a `verify` for an unknown number fails through the same path as a wrong code.
+Whether a number belongs to a customer is precisely what a stranger would like to
+learn. With sign-up open (app/auth/signup.py) a new number from an allowed region is
+texted like any other, and a correct code creates the owner's account.
 
 Which owner a number belongs to is decided by the customers table, and only by it.
 `user_identities` records the binding for uniqueness and audit, but a number a
@@ -28,11 +30,8 @@ from sqlalchemy import text
 from app.auth.identities import IdentityConflict, find_user_id, link_identity, mark_used
 from app.auth.keys import signing_key
 from app.auth.sessions import usable_memberships
+from app.auth.signup import NEW_OWNER_NAME, create_owner, new_user_id, phone_login_email, phone_may_sign_up
 from app.config import settings
-
-OWNER_ORG_KIND = "customer"
-OWNER_ROLE = "vehicle_owner"
-PHONE_EMAIL_DOMAIN = "phone.autosaarthi.invalid"   # RFC 2606: can never be a real mailbox
 
 
 # ── codes ──────────────────────────────────────────────────────────────────
@@ -66,6 +65,10 @@ def _resolve(conn, phone: str):
         text("SELECT id, name, user_id FROM customers WHERE phone_e164 = :p ORDER BY id"),
         {"p": phone}).all()
     if not customers:
+        if find_user_id(conn, "phone", phone) is not None:
+            return None, customers, "identity_conflict"  # bound, but no row says whose
+        if phone_may_sign_up(phone):
+            return None, customers, None                 # a new owner (app/auth/signup.py)
         return None, customers, "not_registered"
 
     linked = {c.user_id for c in customers if c.user_id}
@@ -98,25 +101,14 @@ def _resolve(conn, phone: str):
 
 
 def _provision_owner(conn, phone: str, customers):
-    """Create the account for an owner who has never signed in. None if it cannot be."""
-    org_id = conn.execute(text("SELECT id FROM organizations WHERE kind = :k ORDER BY id LIMIT 1"),
-                          {"k": OWNER_ORG_KIND}).scalar()
-    if org_id is None:
-        return None
-    user_id = "USR-ph" + hashlib.sha1(phone.encode()).hexdigest()[:10]
-    user = conn.execute(
-        text("INSERT INTO users (id, email, password_hash, full_name, is_active, token_version, "
-             "created_at) VALUES (:id, :email, '!', :name, true, 0, now()) "
-             "ON CONFLICT DO NOTHING "
-             "RETURNING id, email, full_name, is_active, token_version"),
-        {"id": user_id, "email": f"p{phone.lstrip('+')}@{PHONE_EMAIL_DOMAIN}",
-         "name": customers[0].name},
-    ).first()
-    if user is None:
-        return None
-    conn.execute(text("INSERT INTO memberships (user_id, org_id, role) VALUES (:u, :o, :r)"),
-                 {"u": user.id, "o": org_id, "r": OWNER_ROLE})
-    return user
+    """Create the account for an owner who has never signed in. None if it cannot be.
+
+    A number a dealer registered gets an account over the dealer's customer rows. A
+    number nobody registered (sign-up open) also gets the owner's own row.
+    """
+    return create_owner(conn, user_id=new_user_id("ph"), login_email=phone_login_email(phone),
+                        name=customers[0].name if customers else NEW_OWNER_NAME,
+                        phone=phone, own_customer=not customers)
 
 
 # ── requesting ─────────────────────────────────────────────────────────────

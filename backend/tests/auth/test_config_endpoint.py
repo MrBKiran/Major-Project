@@ -20,7 +20,7 @@ def _config(client) -> dict:
 
 
 def test_config_is_public_and_reveals_only_what_the_login_screen_needs(client):
-    assert set(_config(client)) == {"methods", "google_client_id", "mfa_enforced"}
+    assert set(_config(client)) == {"methods", "google_client_id", "mfa_enforced", "owner_signup"}
 
 
 def test_password_is_always_offered(client, monkeypatch):
@@ -64,3 +64,9 @@ def test_config_reports_whether_a_second_factor_is_enforced(client, monkeypatch)
     assert _config(client)["mfa_enforced"] is False
     monkeypatch.setattr(settings, "mfa_enforcement", True)
     assert _config(client)["mfa_enforced"] is True
+
+
+@pytest.mark.parametrize("mode, expected", [("open", True), ("closed", False)])
+def test_config_says_whether_new_owners_can_sign_up(client, monkeypatch, mode, expected):
+    monkeypatch.setattr(settings, "owner_signup", mode)
+    assert _config(client)["owner_signup"] is expected

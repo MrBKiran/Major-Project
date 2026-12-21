@@ -4,7 +4,7 @@ import { formatSlot } from "@autosaarthi/core";
 
 const logout = vi.fn();
 vi.mock("../auth/AuthContext.jsx", () => ({ useAuth: () => ({ logout }) }));
-vi.mock("../api.js", () => ({ api: { get: vi.fn(), post: vi.fn(), del: vi.fn(), upload: vi.fn() } }));
+vi.mock("../api.js", () => ({ api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), del: vi.fn(), upload: vi.fn() } }));
 
 const { api } = await import("../api.js");
 const { default: OwnerApp, HealthyCard } = await import("./OwnerApp.jsx");
@@ -361,5 +361,19 @@ describe("why this part, in words", () => {
     expect(await screen.findByText("Timing belt")).toBeInTheDocument();
     expect(screen.queryByText(/undefined/)).not.toBeInTheDocument();
     expect(screen.queryByText("Why we think so")).not.toBeInTheDocument();
+  });
+});
+
+describe("an owner with no car yet", () => {
+  it("is shown how to add one instead of an error", async () => {
+    api.get.mockImplementation((path) => {
+      if (path === "/api/fleet") return Promise.resolve({ vehicles: [] });
+      if (path === "/api/me/profile") return Promise.resolve({ name: "New owner", needs_name: true });
+      return Promise.reject(new Error(`unexpected GET ${path}`));
+    });
+    render(<OwnerApp standalone />);
+    expect(await screen.findByText(/welcome to autosaarthi/i)).toBeInTheDocument();
+    expect(screen.getByRole("form", { name: "Add a car" })).toBeInTheDocument();
+    expect(screen.queryByText(/no vehicle registered/i)).not.toBeInTheDocument();
   });
 });

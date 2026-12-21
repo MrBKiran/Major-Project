@@ -109,3 +109,8 @@ export function useGarage(): GarageValue {
   if (!value) throw new Error('useGarage must be used inside <GarageProvider>');
   return value;
 }
+
+/** The garage if this screen sits inside one, else null (the Account screen in tests). */
+export function useOptionalGarage(): GarageValue | null {
+  return useContext(GarageContext);
+}

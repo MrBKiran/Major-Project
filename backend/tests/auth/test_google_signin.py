@@ -154,7 +154,8 @@ def test_an_unverified_email_is_refused_and_links_nothing(client, google):
     assert _identities(u["id"]) == []
 
 
-def test_a_google_account_nobody_provisioned_is_refused_and_creates_nothing(client, google):
+def test_a_google_account_nobody_provisioned_is_refused_and_creates_nothing(client, google,
+                                                                            closed_signup):
     email = unique_email("stranger")
     r = google_login(client, google.add("c", sub=_sub(), email=email))
     assert r.status_code == 403

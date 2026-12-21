@@ -17,13 +17,21 @@ import { api } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { Badge, Card } from "../ui.jsx";
 import EnrollFlow from "./login/EnrollFlow.jsx";
+import OwnerAccount from "./owner/OwnerAccount.jsx";
 import { ErrorNote, Field, InfoNote, ghostCls, inputCls, submitCls } from "./login/parts.jsx";
 
+// Owners who signed up with their phone number have no password to change.
+const PHONE_ONLY_DOMAIN = "@phone.autosaarthi.invalid";
+
 export default function Account() {
+  const { principal } = useAuth();
+  const owner = principal?.role === "vehicle_owner";
+  const phoneOnly = Boolean(principal?.email?.endsWith(PHONE_ONLY_DOMAIN));
   return (
     <div className="mx-auto grid max-w-3xl gap-5">
-      <PasswordCard />
-      <TwoStepCard />
+      {owner && <OwnerAccount />}
+      {!phoneOnly && <PasswordCard />}
+      {!phoneOnly && <TwoStepCard />}
     </div>
   );
 }

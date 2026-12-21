@@ -82,6 +82,17 @@ class Settings(BaseSettings):
     # log so development works without a provider account; it is refused in
     # production. "none" turns phone sign-in off.
     sms_provider: Literal["console", "twilio", "none"] = "console"
+    # Who may create an owner account by signing in (app/auth/signup.py).
+    #   open    anyone with a mobile number from OWNER_SIGNUP_REGIONS, or a Google
+    #           account with a verified email, becomes a vehicle owner with no cars
+    #           until they add one. Staff accounts are never created this way.
+    #   closed  only owners a dealer registered (a customers row with their number,
+    #           or a user an administrator created) can sign in.
+    owner_signup: Literal["open", "closed"] = "open"
+    # Comma-separated ISO regions whose mobile numbers may sign up. Limiting it caps
+    # what an attacker can make the SMS account pay for (SMS pumping); owners a
+    # dealer registered can sign in from any region.
+    owner_signup_regions: str = "IN"
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""
     twilio_from: str = ""            # sender number, or a Messaging Service SID

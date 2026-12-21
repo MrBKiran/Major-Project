@@ -173,6 +173,7 @@ async function download(path, fallbackName) {
 export const api = {
   get: (path, params) => request(path, { params }),
   post: (path, body) => request(path, { method: "POST", body }),
+  patch: (path, body) => request(path, { method: "PATCH", body }),
   del: (path) => request(path, { method: "DELETE" }),
   /** A multipart upload: `form` is a FormData. */
   upload: (path, form) => request(path, { method: "POST", form }),

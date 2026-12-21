@@ -83,3 +83,30 @@ export type Reading = z.infer<typeof ReadingSchema>;
 export type Detail = z.infer<typeof DetailSchema>;
 
 export const NOT_UNDERSTOOD = 'AutoSaarthi sent something this app did not understand. Update the app, or try again later.';
+
+/** GET /api/me/profile — the owner's own details (backend/app/account.py). */
+export const ProfileSchema = z.object({
+  name: z.string(),
+  needs_name: z.boolean(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  language: z.string(),
+  preferred_centre: z.object({ id: z.string(), name: z.string().nullable() }).nullable(),
+  consent_push: z.boolean(),
+  consent_voice: z.boolean(),
+});
+
+/** GET /api/me/cars — the cars in the owner's garage. */
+export const MyCarsSchema = z.object({
+  cars: z.array(z.object({
+    vin: z.string(),
+    registration_no: z.string().nullable(),
+    make: z.string().nullable(),
+    model: z.string(),
+    variant: z.string().nullable(),
+    added_by_you: z.boolean(),
+  }).passthrough()),
+});
+
+export type Profile = z.infer<typeof ProfileSchema>;
+export type MyCar = z.infer<typeof MyCarsSchema>['cars'][number];

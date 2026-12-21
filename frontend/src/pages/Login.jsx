@@ -170,7 +170,7 @@ export default function Login({ defaultMethod = "password", surface = "console" 
               )}
 
               {active === "phone_otp" ? (
-                <PhoneSignIn busy={busy} error={error} onVerify={submitPhone} />
+                <PhoneSignIn busy={busy} error={error} onVerify={submitPhone} signup={Boolean(config?.owner_signup)} />
               ) : (
                 <form onSubmit={submitPassword} className="space-y-4">
                   <Field label="Email">

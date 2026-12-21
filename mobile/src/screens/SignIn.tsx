@@ -37,10 +37,12 @@ export default function SignIn() {
   // State updates are not synchronous: a second press in the same tick would
   // still see busy=false. The ref is what actually stops a double submit.
   const inFlight = useRef(false);
+  const [signupOpen, setSignupOpen] = useState(false);
 
   useEffect(() => {
-    session.api.get<{ methods: string[]; google_client_id?: string | null }>('/api/auth/config')
+    session.api.get<{ methods: string[]; google_client_id?: string | null; owner_signup?: boolean }>('/api/auth/config')
       .then((cfg) => {
+        setSignupOpen(Boolean(cfg.owner_signup));
         setPhoneOffered(cfg.methods.includes('phone_otp'));
         setGoogleId(cfg.methods.includes('google') && cfg.google_client_id ? cfg.google_client_id : null);
       })
@@ -151,6 +153,7 @@ export default function SignIn() {
             <>
               <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad"
                      autoComplete="tel" textContentType="telephoneNumber" placeholder="+91 98765 43210" />
+              {signupOpen && <Txt step="bodySm" tone="muted">New here? Signing in with your number creates your account.</Txt>}
               <Button onPress={sendCode} busy={busy}>Send code</Button>
             </>
           ) : (
