@@ -241,7 +241,7 @@ def delete_account(user_id: str) -> dict:
     calls and notifications turned off. The access audit stays: it is the security
     record, and phone numbers in it are already masked.
     """
-    from app import push
+    from app import notifications, push
     own = own_customer_id(user_id)
     with engine.begin() as conn:
         own_cars = [r[0] for r in conn.execute(
@@ -260,6 +260,7 @@ def delete_account(user_id: str) -> dict:
                               ("retired_memberships", "user_id")):
             conn.execute(text(f"DELETE FROM {table} WHERE {column} = :u"), {"u": user_id})
         push.forget_all_for_user(conn, user_id)
+        notifications.forget_all_for_user(conn, user_id)
         # The row stays so audit lines and foreign keys still resolve, but nothing
         # identifies the person and nothing can sign in as it: no membership, no
         # identity, no password, and every token it issued is now stale.

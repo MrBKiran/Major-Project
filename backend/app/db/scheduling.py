@@ -233,10 +233,17 @@ def cancel_appointment(appointment_id: str, reason: str = "") -> dict:
         appt = session.get(Appointment, appointment_id)
         if not appt:
             return {"cancelled": False, "error": "unknown appointment_id"}
+        was_booked = appt.status == "booked"
         if appt.status in ACTIVE_STATUSES:
             _release_bay(session, appt.center_id, appt.slot_start, appt.status)
         appt.status = "cancelled"
         session.commit()
+        if was_booked:
+            # The centre or an agent cancelled it: the owner must hear about it.
+            from app import notifications
+            notifications.booking_cancelled(appt.vin, {
+                "appointment_id": appt.id, "center_id": appt.center_id,
+                "slot_start": appt.slot_start.isoformat()})
         return {"cancelled": True, "appointment_id": appointment_id, "reason": reason}
 
 

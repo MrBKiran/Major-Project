@@ -28,3 +28,7 @@ frontend/coverage/
 # Generated CAPA PDFs (the app writes one per export). The four committed
 # before this line are left as they were.
 data/reports/*.pdf
+
+# Firebase config for Android push builds (mobile/app.config.js reads its path from GOOGLE_SERVICES_FILE)
+google-services.json
+GoogleService-Info.plist

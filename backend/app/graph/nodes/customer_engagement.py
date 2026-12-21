@@ -13,6 +13,7 @@ live mic round-trip is a drop-in replacement behind the same tool contract.
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 
 from app.graph.state import FleetState
@@ -60,6 +61,19 @@ def _turn_text(result) -> str:
     return result.data["text"]
 
 
+
+def _today() -> str:
+    from app.notifications import IST
+    return dt.datetime.now(IST).date().isoformat()
+
+
+def booking_push(booking: dict) -> dict:
+    """The notify.push arguments for a confirmed booking: who reads it reads a centre and a time."""
+    from app.notifications import booking_words
+    key = booking.get("appointment_id")
+    return {"title": "Service booked", "body": booking_words(booking), "deeplink": "autosaarthi://book",
+            "kind": "booking_confirmed", "dedupe_key": f"booked:{key}" if key else None}
+
 async def run(state: FleetState) -> FleetState:
     ctx = ToolContext(run_id=state["run_id"], agent_id=AGENT_ID, vin=state["vin"])
     diagnosis = state.get("diagnosis") or {}
@@ -78,10 +92,14 @@ async def run(state: FleetState) -> FleetState:
 
     if not (consent.data or {}).get("voice"):
         try:
+            part = top["component"].replace("_", " ")
             await invoke(AGENT_ID, "notify.push", {
                 "customer_id": (customer.data or {}).get("customer_id"),
-                "title": "Service recommended",
-                "body": f"Your {top['component'].replace('_', ' ')} needs attention soon.",
+                "title": f"{part[:1].upper()}{part[1:]} needs attention",
+                "body": f"Your car's {part} is likely to fail soon. Tap to see why and book a service.",
+                "deeplink": "autosaarthi://evidence", "kind": "risk",
+                # Once a day per part: a car re-scored every few minutes must not buzz every few minutes.
+                "dedupe_key": f"risk:{state['vin']}:{top['component']}:{_today()}"[:80],
             }, ctx)
         except ToolBlocked as e:
             return {**state, "halted": True, "halt_reason": f"UEBA blocked {AGENT_ID}: {e}"}
@@ -176,8 +194,7 @@ async def send_confirmation(state: FleetState) -> FleetState:
     try:
         await invoke(AGENT_ID, "notify.push", {
             "customer_id": (state.get("customer") or {}).get("customer_id"),
-            "title": "Appointment confirmed",
-            "body": f"{booking.get('center_id')} — {booking.get('slot_start')}",
+            **await asyncio.to_thread(booking_push, booking),
         }, ctx)
     except ToolBlocked as e:
         return {**state, "halted": True, "halt_reason": f"UEBA blocked {AGENT_ID}: {e}"}

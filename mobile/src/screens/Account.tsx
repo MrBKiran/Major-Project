@@ -6,6 +6,7 @@
  * acts on the caller's own rows.
  */
 
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Switch, View } from 'react-native';
 
@@ -14,6 +15,7 @@ import { Button, Card, Field, Meta, Notice, Screen, Txt } from '@/components/ui'
 import { ApiError } from '@/lib/api';
 import { useOptionalGarage } from '@/lib/garage';
 import { usePushStatus } from '@/lib/push-status';
+import { useInbox } from '@/screens/Inbox';
 import { MyCarsSchema, ProfileSchema, type MyCar, type Profile } from '@/lib/schemas';
 import { useSession } from '@/lib/session';
 import { space, useTheme } from '@/theme';
@@ -50,6 +52,7 @@ export default function Account() {
       <Card>
         <Meta>Notifications</Meta>
         <Txt tone="secondary" style={{ marginTop: space[2] }}>{NOTIFICATIONS[push]}</Txt>
+        {owner && <InboxLink />}
       </Card>
       <View style={{ gap: space[2] }}>
         <Button kind="ghost" busy={busy} onPress={async () => { setBusy(true); await signOut(); }}>Sign out</Button>
@@ -57,6 +60,20 @@ export default function Account() {
       </View>
       {owner && <DeleteAccount />}
     </Screen>
+  );
+}
+
+/** Every notification is also kept in the app; this opens them, saying how many are unread. */
+function InboxLink() {
+  const router = useRouter();
+  const { box } = useInbox();
+  const unread = box?.unread ?? 0;
+  return (
+    <View style={{ marginTop: space[3] }}>
+      <Button kind="ghost" onPress={() => router.push('/inbox' as never)}>
+        {unread ? `See notifications (${unread} unread)` : 'See notifications'}
+      </Button>
+    </View>
   );
 }
 
