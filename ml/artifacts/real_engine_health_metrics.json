@@ -1,0 +1,144 @@
+{
+  "what": "Four standard classifiers on a real engine-sensor table, with a shuffled-label control",
+  "not": "This table is not the app's data: it has six sensors and a label of unknown origin, so it says nothing about the app's component models.",
+  "dataset": {
+    "source": "https://huggingface.co/datasets/jskswamy/predictive-maintenance-data",
+    "commit": "12fed242c043c5076fda8eba696e7d6dfe6f2075",
+    "sha256": "1cce18195b6fbde5310650176a52c1049d38d4a8927ad9296bf43314a42688e1",
+    "licence": "MIT, as stated by the uploader; the table's original source is not documented",
+    "rows": 19535,
+    "features": [
+      "Engine RPM",
+      "Lub Oil Pressure",
+      "Fuel Pressure",
+      "Coolant Pressure",
+      "Lub Oil Temp",
+      "Coolant Temp"
+    ],
+    "label": "Engine Condition (1 = needs maintenance)",
+    "positive_rate": 0.6305,
+    "rows_sharing_identical_features_with_another_row": 0,
+    "identical-feature groups with conflicting labels": 0
+  },
+  "config": {
+    "folds": 5,
+    "repeats": 3,
+    "seed": 0
+  },
+  "results": {
+    "majority_class": {
+      "accuracy": {
+        "mean": 0.6305,
+        "std": 0.0001
+      },
+      "roc_auc": {
+        "mean": 0.5,
+        "std": 0.0
+      },
+      "macro_f1": {
+        "mean": 0.3867,
+        "std": 0.0
+      }
+    },
+    "logistic_regression": {
+      "accuracy": {
+        "mean": 0.6615,
+        "std": 0.0074
+      },
+      "roc_auc": {
+        "mean": 0.6889,
+        "std": 0.0075
+      },
+      "macro_f1": {
+        "mean": 0.5795,
+        "std": 0.0094
+      }
+    },
+    "random_forest": {
+      "accuracy": {
+        "mean": 0.6597,
+        "std": 0.0071
+      },
+      "roc_auc": {
+        "mean": 0.6866,
+        "std": 0.0074
+      },
+      "macro_f1": {
+        "mean": 0.6029,
+        "std": 0.0082
+      }
+    },
+    "hist_gradient_boosting": {
+      "accuracy": {
+        "mean": 0.6658,
+        "std": 0.0083
+      },
+      "roc_auc": {
+        "mean": 0.6976,
+        "std": 0.0083
+      },
+      "macro_f1": {
+        "mean": 0.6077,
+        "std": 0.0102
+      }
+    }
+  },
+  "shuffled_label_control": {
+    "majority_class": {
+      "accuracy": {
+        "mean": 0.6305,
+        "std": 0.0001
+      },
+      "roc_auc": {
+        "mean": 0.5,
+        "std": 0.0
+      },
+      "macro_f1": {
+        "mean": 0.3867,
+        "std": 0.0
+      }
+    },
+    "logistic_regression": {
+      "accuracy": {
+        "mean": 0.6305,
+        "std": 0.0001
+      },
+      "roc_auc": {
+        "mean": 0.4892,
+        "std": 0.0094
+      },
+      "macro_f1": {
+        "mean": 0.3867,
+        "std": 0.0
+      }
+    },
+    "random_forest": {
+      "accuracy": {
+        "mean": 0.6191,
+        "std": 0.004
+      },
+      "roc_auc": {
+        "mean": 0.4962,
+        "std": 0.0067
+      },
+      "macro_f1": {
+        "mean": 0.4173,
+        "std": 0.0052
+      }
+    },
+    "hist_gradient_boosting": {
+      "accuracy": {
+        "mean": 0.6299,
+        "std": 0.0008
+      },
+      "roc_auc": {
+        "mean": 0.4974,
+        "std": 0.0069
+      },
+      "macro_f1": {
+        "mean": 0.3875,
+        "std": 0.0011
+      }
+    }
+  }
+}
