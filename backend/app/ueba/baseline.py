@@ -108,16 +108,21 @@ def score(spec, args, ctx) -> tuple[float, str]:
     hits: list[str] = []
     s = 0.0
     if f["distinct_vins_touched"] >= 5:
-        s = max(s, 0.9); hits.append(f"{int(f['distinct_vins_touched'])} distinct VINs in 60s")
+        s = max(s, 0.9)
+        hits.append(f"{int(f['distinct_vins_touched'])} distinct VINs in 60s")
     elif f["distinct_vins_touched"] >= 3:
-        s = max(s, 0.55); hits.append(f"{int(f['distinct_vins_touched'])} distinct VINs in 60s")
+        s = max(s, 0.55)
+        hits.append(f"{int(f['distinct_vins_touched'])} distinct VINs in 60s")
     if f["tool_call_rate"] > 90:
-        s = max(s, 0.7); hits.append(f"{f['tool_call_rate']:.0f} calls/min")
+        s = max(s, 0.7)
+        hits.append(f"{f['tool_call_rate']:.0f} calls/min")
     if f["error_rate"] > 0.4 and f["tool_call_rate"] > 10:
-        s = max(s, 0.6); hits.append(f"{f['error_rate']:.0%} denied calls")
+        s = max(s, 0.6)
+        hits.append(f"{f['error_rate']:.0%} denied calls")
     hour_raw = getattr(ctx, "simulated_hour_ist", None)
     if hour_raw is not None and not (6 <= hour_raw <= 22):
-        s = max(s, 0.5); hits.append(f"activity at {hour_raw:02d}:00 IST")
+        s = max(s, 0.5)
+        hits.append(f"activity at {hour_raw:02d}:00 IST")
     return s, ("; ".join(hits) if hits else "within baseline (cold start)")
 
 

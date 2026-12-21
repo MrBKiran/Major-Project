@@ -7,7 +7,6 @@ Run:  cd backend && python -m pytest tests/test_ueba_redteam.py -v
 
 from __future__ import annotations
 
-import asyncio
 import uuid
 
 import pytest

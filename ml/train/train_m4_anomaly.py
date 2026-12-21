@@ -23,7 +23,7 @@ import numpy as np
 from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import StandardScaler
 
-from common import ARTIFACTS, feature_columns, load_training_frame, save_json
+from common import ARTIFACTS, load_training_frame, save_json
 
 # Healthy = no active degradation label. Everything else may carry wear.
 HEALTHY_LABEL = "none"
