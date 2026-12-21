@@ -1,0 +1,278 @@
+{
+  "what": "False alarms of an M4-style detector on real healthy driving; no real fault exists in these logs",
+  "method": {
+    "window_ticks": 180,
+    "reading_spacing_s": 60,
+    "false_alarm_target": 0.02,
+    "expected_reading_model": "linear (the model M4 serves)",
+    "scoring": "backend/app/ml/anomaly.py, unchanged",
+    "offsets_s": {
+      "carOBD": [
+        0,
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        21,
+        24,
+        27,
+        30,
+        33,
+        36,
+        39,
+        42,
+        45,
+        48,
+        51,
+        54,
+        57
+      ],
+      "VED": [
+        0,
+        20,
+        40
+      ]
+    },
+    "signal_sets": {
+      "carOBD": {
+        "targets": [
+          "engine_rpm",
+          "coolant_temp",
+          "battery_voltage"
+        ],
+        "context": [
+          "engine_load",
+          "throttle_position",
+          "intake_manifold_pressure",
+          "intake_air_temp",
+          "speed"
+        ]
+      },
+      "VED": {
+        "targets": [
+          "engine_rpm"
+        ],
+        "context": [
+          "maf_rate",
+          "ambient_temp",
+          "speed"
+        ]
+      }
+    }
+  },
+  "simulator_trained": {
+    "healthy_vehicles": {
+      "train": 800,
+      "calibration": 400,
+      "test": 800
+    },
+    "carOBD": {
+      "threshold": 4.566,
+      "simulator_test": {
+        "windows": 800,
+        "scored": 800,
+        "alarm_rate": 0.0213
+      },
+      "real": {
+        "all_running_readings": {
+          "windows": 2580,
+          "scored": 2455,
+          "alarm_rate": 1.0,
+          "by_kind": {
+            "idle": {
+              "windows": 940,
+              "scored": 879,
+              "alarm_rate": 1.0
+            },
+            "ufpe": {
+              "windows": 360,
+              "scored": 336,
+              "alarm_rate": 1.0
+            },
+            "live": {
+              "windows": 780,
+              "scored": 780,
+              "alarm_rate": 1.0
+            },
+            "drive": {
+              "windows": 260,
+              "scored": 220,
+              "alarm_rate": 1.0
+            },
+            "long": {
+              "windows": 240,
+              "scored": 240,
+              "alarm_rate": 1.0
+            }
+          },
+          "statistics_behind_the_alarms": {
+            "coolant_temp_spread": 0.437,
+            "battery_voltage_mean_shift": 0.345,
+            "coolant_temp_mean_shift": 0.218,
+            "battery_voltage_spread": 0.0
+          }
+        },
+        "warm_engine_only_coolant_70C_or_more": {
+          "windows": 2578,
+          "scored": 2175,
+          "alarm_rate": 1.0,
+          "by_kind": {
+            "idle": {
+              "windows": 938,
+              "scored": 655,
+              "alarm_rate": 1.0
+            },
+            "ufpe": {
+              "windows": 360,
+              "scored": 320,
+              "alarm_rate": 1.0
+            },
+            "live": {
+              "windows": 780,
+              "scored": 740,
+              "alarm_rate": 1.0
+            },
+            "drive": {
+              "windows": 260,
+              "scored": 220,
+              "alarm_rate": 1.0
+            },
+            "long": {
+              "windows": 240,
+              "scored": 240,
+              "alarm_rate": 1.0
+            }
+          },
+          "statistics_behind_the_alarms": {
+            "coolant_temp_mean_shift": 0.527,
+            "battery_voltage_mean_shift": 0.47,
+            "battery_voltage_spread": 0.002,
+            "coolant_temp_spread": 0.001
+          }
+        }
+      },
+      "sensitivity_in_simulator": {
+        "coolant_temp": {
+          "2.0": 1.0,
+          "4.0": 1.0,
+          "10.0": 1.0,
+          "20.0": 1.0
+        },
+        "battery_voltage": {
+          "-0.3": 1.0,
+          "-0.6": 1.0,
+          "-1.0": 1.0
+        }
+      }
+    },
+    "VED": {
+      "threshold": 4.833,
+      "simulator_test": {
+        "windows": 800,
+        "scored": 800,
+        "alarm_rate": 0.0187
+      },
+      "real": {
+        "windows": 56805,
+        "scored": 6957,
+        "alarm_rate": 0.7549,
+        "why_most_windows_are_not_scored": "fewer than 8 one-a-minute readings with RPM, speed, air flow and outside temperature all present (short trips, sparse logging)",
+        "cars_scored": 84,
+        "per_car_alarm_rate": {
+          "median": 0.798,
+          "p10": 0.549,
+          "p90": 1.0
+        },
+        "statistics_behind_the_alarms": {
+          "engine_rpm_mean_shift": 0.806,
+          "engine_rpm_spread": 0.194
+        }
+      },
+      "sensitivity_in_simulator": {}
+    }
+  },
+  "real_calibrated_carOBD": {
+    "drives": {
+      "train": 78,
+      "calibration": 26,
+      "test": 25
+    },
+    "all_running_readings": {
+      "windows": {
+        "train": 1560,
+        "calibration": 520,
+        "test": 500
+      },
+      "threshold": 8.218,
+      "healthy_residual_spread": {
+        "engine_rpm": 210.856,
+        "coolant_temp": 7.677,
+        "battery_voltage": 0.188
+      },
+      "held_out_drives": {
+        "windows": 500,
+        "scored": 480,
+        "alarm_rate": 0.0292
+      },
+      "statistics_behind_the_alarms": {
+        "battery_voltage_spread": 1.0
+      },
+      "constant_offset_detection": {
+        "coolant_temp": {
+          "2.0": 0.0292,
+          "4.0": 0.0292,
+          "10.0": 0.0292,
+          "20.0": 0.4771
+        },
+        "battery_voltage": {
+          "-0.3": 0.0292,
+          "-0.6": 0.4396,
+          "-1.0": 0.9563
+        }
+      }
+    },
+    "warm_engine_only_coolant_70C_or_more": {
+      "windows": {
+        "train": 1558,
+        "calibration": 520,
+        "test": 500
+      },
+      "threshold": 7.188,
+      "healthy_residual_spread": {
+        "engine_rpm": 212.731,
+        "coolant_temp": 2.853,
+        "battery_voltage": 0.152
+      },
+      "held_out_drives": {
+        "windows": 500,
+        "scored": 420,
+        "alarm_rate": 0.031
+      },
+      "statistics_behind_the_alarms": {
+        "battery_voltage_spread": 1.0
+      },
+      "constant_offset_detection": {
+        "coolant_temp": {
+          "2.0": 0.031,
+          "4.0": 0.0833,
+          "10.0": 0.9667,
+          "20.0": 1.0
+        },
+        "battery_voltage": {
+          "-0.3": 0.0929,
+          "-0.6": 0.731,
+          "-1.0": 1.0
+        }
+      }
+    }
+  },
+  "not_in_any_real_log": [
+    "lub_oil_pressure",
+    "lub_oil_temp",
+    "fuel_pressure",
+    "tyre_pressure",
+    "brake_fluid_pct"
+  ]
+}
