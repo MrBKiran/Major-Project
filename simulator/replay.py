@@ -5,9 +5,12 @@ Turns simulator/vehicles.yaml (the screenplay) into a live 1 Hz telemetry stream
 published to MQTT `fleet/{vin}/telemetry`.
 
 This IS the "Telematics API" the problem statement asks for. The models are
-trained on real labelled Kaggle/UCI data; this replays that signal envelope with
-scripted degradation so the demo has faults worth predicting. In Phase 2 an
-ELM327 OBD-II dongle publishes to the same topic and nothing downstream changes.
+trained on data generated from this same simulator (ml/train/generate_dataset.py),
+so the live stream is scored on the distribution they learned from; no real vehicle
+data is used in training. The signal names follow the public Kaggle "Automotive
+Vehicles Engine Health" table, and scripted degradation gives the demo faults worth
+predicting. In Phase 2 an ELM327 OBD-II dongle publishes to the same topic and
+nothing downstream changes.
 
 Usage
 -----

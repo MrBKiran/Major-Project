@@ -16,8 +16,10 @@ meta:
 
 # ───────────────────────────────────────────────────────────────────────────
 # Signal envelope — nominal ranges + physical limits.
-# Feature names match the Kaggle "Automotive Vehicles Engine Health" schema
-# so models train on real data and score on simulated data unchanged.
+# Several signal names follow the public Kaggle "Automotive Vehicles Engine Health"
+# table (engine_rpm, lub_oil_pressure, fuel_pressure, coolant_temp, lub_oil_temp).
+# The values are simulated: the models train on data generated from this file
+# (ml/train/generate_dataset.py), not on the Kaggle data.
 # ───────────────────────────────────────────────────────────────────────────
 signals:
   engine_rpm:        { unit: rpm,   nominal: [700, 3200],  hard: [0, 6500],  noise: 45 }
@@ -32,7 +34,7 @@ signals:
   ambient_temp:      { unit: C,     nominal: [22, 41],     hard: [-5, 52],   noise: 0.4 }
   # Added for broader OBD-II Mode 01 PID coverage — standard PIDs a generic
   # ELM327 dongle reads on any BS6 car (India mandated OBD-II from 1 Apr 2020),
-  # beyond the original Kaggle-matched set above. Same nominal/hard/noise model,
+  # beyond the original set above. Same nominal/hard/noise model,
   # no new physics — see the note on tick()'s ignition-off collapse for the one
   # place these need different handling than the signals above.
   throttle_position: { unit: pct,   nominal: [8, 45],      hard: [0, 100],   noise: 3.0 }
