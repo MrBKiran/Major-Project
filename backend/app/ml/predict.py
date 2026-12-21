@@ -15,6 +15,9 @@ import joblib
 import pandas as pd
 
 from app.ml.features import rolling_features
+from app.ml.obd_features import features as obd_window_features
+from app.ml.obd_features import health_class as obd_health_class
+from app.ml.obd_features import obd_only, running_tail
 
 ARTIFACTS = Path(__file__).resolve().parents[3] / "ml" / "artifacts"
 
@@ -22,6 +25,7 @@ _m1 = None
 _m2_clf = None
 _m2_reg = None
 _m4 = None
+_obd: dict[str, dict] = {}     # OBD-only bundles, by file name, once loaded
 
 SAFETY_CRITICAL = {
     "water_pump": True, "oil_pump": True, "brake_pads": True,
@@ -44,6 +48,114 @@ HORIZON_DAYS_FALLBACK = {
 
 class ModelsNotTrained(RuntimeError):
     pass
+
+
+# ── OBD-only cars ───────────────────────────────────────────────────────────
+# A car seen through a plain OBD-II reader (a replayed public drive, see
+# simulator/replay_real.py) sends no oil pressure, oil temperature, fuel
+# pressure, tyre pressure or brake fluid. M1/M2 were trained with all 15 sensors
+# and cannot score such a window, so it goes to M2-OBD instead: trained on real
+# driving with the simulator's faults added (ml/train/train_obd_models.py,
+# docs/real-driving.md). M1-OBD, the health class, is M2-OBD's verdict mapped to a
+# class. M2-OBD is optional: without it an OBD-only car gets an honest "not
+# trained" answer, never a score from a model that cannot read it.
+OBD_NOT_TRAINED = (
+    "This car reports only OBD-II signals (no oil, fuel or tyre pressure, no brake "
+    "fluid), so the full M1/M2 cannot score it, and the OBD-only models are not "
+    "trained. Run python ml/train/train_obd_models.py (needs the carOBD download; "
+    "see docs/real-driving.md)."
+)
+M2_OBD_FILE = "m2_obd_component_classifier.joblib"
+M4_OBD_REASON = (
+    "M4 reads oil pressure, oil temperature and fuel pressure, which a plain OBD-II "
+    "reader does not report. docs/real-driving.md section 3 shows the same method "
+    "calibrated on one real car."
+)
+
+
+def _load_obd(name: str) -> dict | None:
+    """An OBD-only bundle, or None while it has not been trained (checked on every call)."""
+    if name not in _obd:
+        path = ARTIFACTS / name
+        if not path.exists():
+            return None
+        _obd[name] = joblib.load(path)
+    return _obd[name]
+
+
+def _obd_scores(bundle: dict, window: pd.DataFrame):
+    """(features, class → probability, decided class) for an OBD-only window, or None if too short.
+
+    The healthy class wins unless its probability falls below the bundle's threshold, which
+    was set so 5% of healthy training windows would alarm; then the likeliest other class.
+    """
+    tail = running_tail(window, bundle["window_s"])
+    if tail is None:
+        return None
+    X = pd.DataFrame([obd_window_features(tail)])[bundle["features"]]
+    model = bundle["model"]
+    by_class = {str(c): float(p) for c, p in zip(model.classes_, model.predict_proba(X)[0])}
+    healthy = bundle["healthy_class"]
+    if by_class[healthy] >= bundle["threshold"]:
+        decided = healthy
+    else:
+        decided = max((c for c in by_class if c != healthy), key=by_class.get)
+    return X, by_class, decided
+
+
+def _too_short(bundle: dict) -> str:
+    return (f"needs {bundle['window_s'] // 60} minutes of the engine running with all "
+            f"{len(bundle['signals'])} OBD-II signals present; this window has less")
+
+
+def _classify_health_obd(window: pd.DataFrame) -> dict[str, Any]:
+    """M1-OBD: M2-OBD's verdict as a health class (healthy → Excellent, else its wear estimate
+    through the training set's cut-offs), so the two never contradict each other."""
+    bundle = _load_obd(M2_OBD_FILE)
+    if bundle is None:
+        return {"health_class": "Unknown", "proba": {}, "model": "M1-OBD", "reason": OBD_NOT_TRAINED}
+    scored = _obd_scores(bundle, window)
+    if scored is None:
+        return {"health_class": "Unknown", "proba": {}, "model": "M1-OBD", "reason": _too_short(bundle)}
+    X, by_class, decided = scored
+    about = {"proba": {}, "model": "M1-OBD", "not_covered": list(bundle["not_covered"])}
+    if decided == "none":
+        return {"health_class": "Excellent", "basis": {"p_none": round(by_class["none"], 4)}, **about}
+    progress = min(1.0, max(0.0, float(bundle["regressor"].predict(X)[0])))
+    return {"health_class": obd_health_class(progress),
+            "basis": {"component": decided, "wear_progress": round(progress, 3)}, **about}
+
+
+def _predict_component_failure_obd(window: pd.DataFrame) -> dict[str, Any]:
+    bundle = _load_obd(M2_OBD_FILE)
+    if bundle is None:
+        return {"predictions": [], "model": "M2-OBD", "reason": OBD_NOT_TRAINED}
+    scored = _obd_scores(bundle, window)
+    if scored is None:
+        return {"predictions": [], "model": "M2-OBD", "reason": _too_short(bundle)}
+    X, by_class, decided = scored
+    about = {"model": "M2-OBD", "not_covered": list(bundle["not_covered"])}
+    ranked = sorted(((c, p) for c, p in by_class.items() if c != "none"), key=lambda t: -t[1])
+    if decided == "none":
+        return {"predictions": [], "healthy": True, "p_none": round(by_class.get("none", 0.0), 4),
+                "top_component": ranked[0][0] if ranked else None,
+                "top_component_prob": round(ranked[0][1], 4) if ranked else 0.0, **about}
+
+    progress = min(1.0, max(0.0, float(bundle["regressor"].predict(X)[0])))
+    predictions = []
+    for component, prob in ranked:
+        if component != decided and prob < 0.15:
+            continue
+        horizon = bundle["horizon_days"].get(component, HORIZON_DAYS_FALLBACK.get(component, 14))
+        days = horizon * (1.0 - progress)
+        predictions.append({
+            "component": component,
+            "failure_prob": round(prob, 4),
+            "days_to_failure": round(days, 1),
+            "severity": _severity(prob, days, component),
+            "wear_progress": round(progress, 3),
+        })
+    return {"predictions": predictions, **about}
 
 
 # The first M4 (an IsolationForest on deviation-from-nominal) caught ~10% of worn
@@ -91,6 +203,8 @@ def _feature_row(window: pd.DataFrame, feats: list[str], odometer_km: float = 0.
 
 
 def classify_health(window: pd.DataFrame, odometer_km: float = 0.0) -> dict[str, Any]:
+    if obd_only(window):
+        return _classify_health_obd(window)
     bundle = _load_m1()
     model, feats = bundle["model"], bundle["features"]
     # Always trust the fitted estimator's own class order over anything stored
@@ -110,6 +224,8 @@ def classify_health(window: pd.DataFrame, odometer_km: float = 0.0) -> dict[str,
 
 
 def predict_component_failure(window: pd.DataFrame, odometer_km: float = 0.0) -> dict[str, Any]:
+    if obd_only(window):
+        return _predict_component_failure_obd(window)
     clf_bundle, reg_bundle = _load_m2()
     clf, label_map, feats, _components = (
         clf_bundle["model"], clf_bundle["label_map"], clf_bundle["features"], clf_bundle["components"],
@@ -180,6 +296,8 @@ def detect_anomaly(window: pd.DataFrame, odometer_km: float = 0.0) -> dict[str, 
     when it is False, `caveat` carries the reason, so anything consuming this
     cannot pick up the number without the warning attached.
     """
+    if obd_only(window):
+        return {"anomaly_score": None, "reliable": False, "reason": M4_OBD_REASON}
     bundle = _load_m4()
     if bundle.get("version") == 2:
         from app.ml.anomaly import score_window  # noqa: PLC0415

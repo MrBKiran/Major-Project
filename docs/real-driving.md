@@ -9,13 +9,14 @@ driving, recorded through the same OBD-II port the app is designed for. With the
 3. **test the normal-behaviour detector (M4) on real healthy driving**, to see whether its
    2% false-alarm rate holds on a real car;
 4. **build hybrid training data**: real healthy driving with the simulator's faults added on
-   top, and see whether it trains a better fault classifier than the simulator alone.
+   top, and see whether it trains a better fault classifier than the simulator alone;
+5. **score real cars in the app** with OBD-only models trained on that hybrid data.
 
 What real data cannot do here: neither dataset contains a single real failure. So the failure
 models (M1 health class, M2 component failure) stay trained on the simulator, and nothing below
 measures how well any model detects real wear. Real logs also lack oil pressure, fuel pressure,
 tyre pressure and brake fluid, which a plain OBD-II reader cannot read, so M1, M2 and the served
-M4 cannot score a real car as they stand.
+M4 cannot score a real car as they stand. Section 5 adds OBD-only versions of M1 and M2 for that.
 
 ## The two datasets
 
@@ -293,6 +294,59 @@ On the test drives the budget held: 0.6% and 2.3% against the 5% allowed.
   fuel pressure are dropped from the other faults, so these faults are weaker than in the
   simulator's own data.
 
+## 5. The hybrid data in the app: OBD-only models
+
+The app's M1 and M2 cannot simply be retrained on hybrid data. They read 15 sensors, and five of
+them (oil pressure, oil temperature, fuel pressure, tyre pressure, brake fluid) are in no real
+log. Retraining them on eight signals would drop brake-pad and oil-pump predictions for every
+car and change every committed result. So they stay as they are, and a second pair sits beside
+them for cars seen through a plain reader:
+
+- **M2-OBD** (`ml/train/train_obd_models.py`): which part is wearing, and how far. A classifier
+  (none, water pump, battery, fuel injector) and a wear-progress regressor, trained on the
+  hybrid training windows plus as many simulated ones: the "Both" recipe of section 4. Days to
+  failure come from wear progress and the part's horizon, as in M2.
+- **M1-OBD**: the health class, taken from M2-OBD's verdict. Healthy means Excellent; otherwise
+  the wear estimate goes through the training set's cut-offs (below 25% Excellent, below 50%
+  Good, below 80% Needs Service, else Critical). A separately trained health classifier was
+  tested too. It rated fewer healthy drives Excellent (92% against 98%) and disagreed with M2-OBD
+  on 13% of windows, so it is recorded but not served.
+
+**How the backend chooses** (`backend/app/ml/predict.py`): a window in which all five
+reader-blind sensors are missing goes to the OBD-only models; every other window goes to M1, M2
+and M4 exactly as before. The OBD-only models read the last five minutes of the engine running.
+With less than that, or before `train_obd_models.py` has been run, the answer says so instead
+of a score. M4 is not retrained: it reads oil and fuel pressure, so for a reader-only car it
+explains why it cannot score (section 3 shows the method calibrated on one real car).
+
+**Results on the held-out real drives** (faults added, 173 windows a cell; `ml/artifacts/obd_models_metrics.json`):
+
+| | Result |
+|---|---|
+| Healthy windows M2-OBD flags | 2.3% (budget 5%, set on training drives) |
+| Late wear named correctly: water pump / battery / injector | 97% / 100% / 33% |
+| Early wear named correctly: water pump / battery / injector | 68% / 89% / 18% |
+| Wear-progress error (mean absolute) | 0.11, about 2.9 days (battery 1.3, water pump 2.3, injector 5.0) |
+| Healthy windows M1-OBD rates Excellent | 97.7%; 2.3% rated Needs Service or worse |
+| Worn past 50% rated Needs Service or worse: water pump / battery / injector | 93% / 96% / 31% |
+
+Run through the real path (replay rows → ingest → `predict.py`), three held-out Etios drives
+came back Excellent and healthy as recorded; with 70% battery wear added, Needs Service and
+"battery, 5 to 8 days"; with 85% water-pump wear added, Needs Service or Critical and "water
+pump, 2 to 8 days".
+
+Everything in section 4's limits applies: the faults are simulated, the real data is one car,
+and brake pads and the oil pump are not covered (each answer lists them under `not_covered`).
+
+To build the models, after getting carOBD (above):
+
+```
+python ml\train\train_obd_models.py    # about 5 minutes
+```
+
+`train_all.py` does not run it, because it needs the carOBD download, so CI and a fresh setup
+work without it.
+
 ## What to say in a report
 
 - The models are trained and tested on simulated data. Their accuracy figures describe the
@@ -308,6 +362,8 @@ On the test drives the budget held: 0.6% and 2.3% against the 5% allowed.
   alarms on unseen drives against 96.5%, with late water-pump and battery wear caught almost
   every time. The faults are still simulated and the real data is one car, so this shows the
   method, not accuracy on real failures.
+- The app scores a reader-only car with OBD-only models trained on that hybrid data; the
+  original models still score full-sensor cars, unchanged.
 - So the approach transfers, but each car (or car model) needs calibrating on its own healthy
   driving, and failure prediction on real cars would need real failure records, which no public
   dataset found for this project provides.
@@ -318,17 +374,19 @@ On the test drives the budget held: 0.6% and 2.3% against the 5% allowed.
 python ml\train\compare_real_sim.py     # about 3 minutes; writes real_vs_sim_metrics.json
 python ml\train\eval_real_m4.py         # about 5 minutes; writes real_m4_metrics.json and the chart
 python ml\train\hybrid_real_faults.py   # about 4 minutes; writes the hybrid dataset, hybrid_metrics.json and the chart
+python ml\train\train_obd_models.py     # about 5 minutes; writes M2-OBD and obd_models_metrics.json
 ```
 
-All three read `data/raw/` as described above, use fixed seeds, and gave byte-identical results on
+All four read `data/raw/` as described above, use fixed seeds, and gave byte-identical results on
 repeat runs. None is part of `train_all.py`, so the app's normal setup does not need these
 downloads.
 
 Tests that need no download: `backend/tests/test_real_logs.py` (loaders),
 `test_replay_real.py` (replay), `test_real_m4.py` (the evaluation's building blocks) and
-`test_hybrid_faults.py` (the fault is the simulator's, labels, the split). They
+`test_hybrid_faults.py` (the fault is the simulator's, labels, the split) and
+`test_obd_models.py` (which windows go to the OBD-only models, and their answers). They
 run with the rest of the backend tests. To run only these without the database, from `backend/`:
 
 ```
-python -m pytest --noconftest tests/test_real_logs.py tests/test_replay_real.py tests/test_real_m4.py tests/test_hybrid_faults.py
+python -m pytest --noconftest tests/test_real_logs.py tests/test_replay_real.py tests/test_real_m4.py tests/test_hybrid_faults.py tests/test_obd_models.py
 ```
