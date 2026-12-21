@@ -40,6 +40,7 @@ from app.api_car import router as car_router
 from app.api_devices import router as devices_router
 from app.api_service import router as service_router
 from app.api_assistant import router as assistant_router
+from app.api_me import router as me_router
 from app.config import settings
 from app.events import bus
 from app.tools import core  # noqa: F401 — importing registers every tool
@@ -105,6 +106,7 @@ app.include_router(car_router)        # car screen: server-decided drive state, 
 app.include_router(devices_router)    # where the mobile app can be reached for push
 app.include_router(service_router)    # the owner's phone: book, move, cancel
 app.include_router(assistant_router)  # the owner's assistant: garage-wide chat, voice, confirmed actions
+app.include_router(me_router)         # the owner's own account: profile, cars, deleting it
 
 
 @app.exception_handler(Exception)

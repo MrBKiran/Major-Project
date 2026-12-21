@@ -87,6 +87,9 @@ async def auth_config() -> dict:
         "methods": available_methods(),
         "google_client_id": settings.google_client_id or None,
         "mfa_enforced": settings.mfa_enforcement,
+        # Whether a new owner can make an account by signing in (app/auth/signup.py),
+        # so the screen can say "sign in or create an account" only when it is true.
+        "owner_signup": settings.owner_signup == "open",
     }
 
 

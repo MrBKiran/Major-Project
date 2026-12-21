@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGarage, type Detail, type Service } from '@/lib/garage';
 import { space, useTheme } from '@/theme';
 
+import AddCar from './AddCar';
 import OfflineBanner from './OfflineBanner';
 import { Button, Notice, Screen, Skeleton, Txt } from './ui';
 
@@ -28,8 +29,9 @@ export function WithCar({ children }: { children: (car: { vin: string; detail: D
   if (state.kind === 'none') {
     return (
       <Screen>
-        <Txt step="title" weight="semibold" accessibilityRole="header">No car yet</Txt>
-        <Txt tone="muted">No car is registered to this account yet. Your service centre adds it when they register you.</Txt>
+        <Txt step="title" weight="semibold" accessibilityRole="header">Add your car</Txt>
+        <Txt tone="muted">See how it is doing, get warned before a part fails, and book its service.</Txt>
+        <AddCar onAdded={reload} />
       </Screen>
     );
   }

@@ -5,13 +5,16 @@
  * so the wording here is "if this number is registered" and never "we sent a code". That
  * is deliberate, not evasiveness: a screen that said otherwise would tell anyone who typed
  * a number whether it belongs to a customer.
+ *
+ * With `signup` (the server's OWNER_SIGNUP=open), a number nobody has yet makes a new
+ * owner account when its code is entered, so the screen says that too.
  */
 
 import { useEffect, useState } from "react";
 import { api } from "../../api.js";
 import { ErrorNote, Field, InfoNote, ghostCls, inputCls, submitCls } from "./parts.jsx";
 
-export default function PhoneSignIn({ busy, error, onVerify }) {
+export default function PhoneSignIn({ busy, error, onVerify, signup = false }) {
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [requested, setRequested] = useState(false);
@@ -48,7 +51,12 @@ export default function PhoneSignIn({ busy, error, onVerify }) {
 
   return (
     <form onSubmit={requested ? submit : requestCode} className="space-y-4">
-      <Field label="Mobile number" hint="The number your dealer has on file, e.g. 98765 43210">
+      <Field
+        label="Mobile number"
+        hint={signup
+          ? "Your mobile number, e.g. 98765 43210. New here? Signing in creates your account."
+          : "The number your dealer has on file, e.g. 98765 43210"}
+      >
         <input
           type="tel"
           inputMode="tel"
@@ -66,7 +74,9 @@ export default function PhoneSignIn({ busy, error, onVerify }) {
       {requested && (
         <>
           <InfoNote>
-            If this number is registered, a 6-digit code is on its way. It stays valid for a few minutes.
+            {signup
+              ? "If this number can sign in, a 6-digit code is on its way. It stays valid for a few minutes."
+              : "If this number is registered, a 6-digit code is on its way. It stays valid for a few minutes."}
           </InfoNote>
           <Field label="Code">
             <input

@@ -45,7 +45,8 @@ GRANTS = {
     "fleet_manager": {"vehicle:read", "prediction:read", "telemetry:read",
                       "maintenance:read", "appointment:read", "appointment:write"},
     "vehicle_owner": {"vehicle:read", "prediction:read", "telemetry:read",
-                      "maintenance:read", "appointment:read", "appointment:write"},
+                      "maintenance:read", "appointment:read", "appointment:write",
+                      "account:self"},
 }
 
 

@@ -104,7 +104,8 @@ def test_the_response_is_identical_for_a_registered_and_an_unknown_number(client
                                  "resend_after": 30}
 
 
-def test_an_unknown_number_is_texted_nothing_but_still_leaves_a_challenge(client, sms):
+def test_an_unknown_number_is_texted_nothing_but_still_leaves_a_challenge(client, sms,
+                                                                         closed_signup):
     phone = new_phone()
     assert request_code(client, phone).status_code == 202
     assert sms.sent == []
@@ -317,7 +318,8 @@ def test_verifying_without_ever_requesting_is_refused(client, sms):
     assert verify_code(client, c["phone"], "123456").status_code == 401
 
 
-def test_a_challenge_recorded_before_the_number_was_registered_can_never_verify(client, sms):
+def test_a_challenge_recorded_before_the_number_was_registered_can_never_verify(client, sms,
+                                                                                closed_signup):
     # Nothing was texted for it, so nobody should hold its code — but if one were
     # somehow known, a row written for a number that was not allowed to sign in must
     # not start working just because the number became a customer's later.

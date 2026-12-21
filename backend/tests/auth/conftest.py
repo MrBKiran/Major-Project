@@ -25,6 +25,13 @@ def production_iterations() -> int:
 
 
 @pytest.fixture
+def closed_signup(monkeypatch):
+    """Sign-in only for people the service already knows: OWNER_SIGNUP=closed."""
+    from app.config import settings
+    monkeypatch.setattr(settings, "owner_signup", "closed")
+
+
+@pytest.fixture
 def sms(monkeypatch):
     """Phone sign-in switched on, with a FakeSmsSender recording what would be texted."""
     from app.auth.sms import get_sms_sender

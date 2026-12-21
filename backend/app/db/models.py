@@ -334,6 +334,9 @@ class Vehicle(Base):
     __tablename__ = "vehicles"
 
     vin: Mapped[str] = mapped_column(String(17), primary_key=True)
+    # The number plate, e.g. MH12AB1234, without spaces. Owners know it better than
+    # the VIN; set when they add the car themselves (app/account.py).
+    registration_no: Mapped[str | None] = mapped_column(String(16), default=None, index=True)
     model: Mapped[str] = mapped_column(String(64))
     variant: Mapped[str | None] = mapped_column(String(64), default=None)
     oem: Mapped[str | None] = mapped_column(String(32), default=None)

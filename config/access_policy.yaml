@@ -70,6 +70,7 @@ permissions:
   - ueba:release           # clear a quarantined agent
   - redteam:run
   - admin:manage_users
+  - account:self           # an owner's own profile, the cars they add, deleting their account
 
 # ───────────────────────────────────────────────────────────────────────────
 # Roles. Held by a user WITHIN an organisation (see memberships table).
@@ -210,6 +211,7 @@ roles:
       - maintenance:read
       - appointment:read
       - appointment:write
+      - account:self
     notes: >
       Scope resolves to their own vehicles only. customer_pii:read is absent
       because their own profile is served by a dedicated /me route rather than
