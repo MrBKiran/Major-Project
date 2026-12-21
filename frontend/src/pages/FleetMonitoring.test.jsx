@@ -95,3 +95,56 @@ describe("the telemetry chart", () => {
     expect(within(chart.parentElement).queryByText(/./)).toBeDefined();
   });
 });
+
+describe("a real car replayed from a public log", () => {
+  const REAL = {
+    vin: "REAL-CAROBD-01", model: "Etios", city: null, component: null,
+    days_to_failure: null, severity: null, replayed: true,
+  };
+  const realDetail = {
+    vehicle: {
+      vin: REAL.vin, model: "Etios", variant: "Real drive replayed (carOBD)", oem: "Toyota",
+      plant: null, batch_id: null, odometer: 0, city: null, replayed: true,
+    },
+    series: [{ ts: "2026-10-20T08:00:00Z", coolant_temp: 84, battery_voltage: 13.7 }],
+    predictions: [], maintenance_history: [], dtc_codes: [],
+  };
+
+  beforeEach(() => {
+    api.get.mockReset().mockImplementation((path) => Promise.resolve(
+      path === "/api/fleet" ? { ...FLEET, vehicles: [REAL, ...FLEET.vehicles], page: { total: 3 } }
+        : path === "/api/models/metrics" ? METRICS
+          : path === `/api/vehicle/${REAL.vin}` ? realDetail
+            : detail(path.split("/").pop())));
+  });
+
+  it("is marked as a real drive in the list, with no empty city", async () => {
+    render(<FleetMonitoring />);
+    const row = await screen.findByRole("button", { name: /Etios.*Real drive.*REAL-CAROBD-01/ });
+    expect(row).not.toHaveTextContent(/·\s*$/);
+    expect(row).not.toHaveTextContent("null");
+  });
+
+  it("says where its data came from, and never prints a missing plant or batch", async () => {
+    render(<FleetMonitoring />);
+    fireEvent.click(await screen.findByRole("button", { name: /Etios/ }));
+    expect(await screen.findByText("REAL-CAROBD-01 · Real drive replayed (carOBD)")).toBeInTheDocument();
+    expect(screen.queryByText(/null|batch undefined/)).toBeNull();
+    expect(screen.getByText(/replayed from a public dataset/)).toBeInTheDocument();
+    expect(screen.getByText(/brake pads and the oil pump are not checked/)).toBeInTheDocument();
+  });
+
+  it("does not show its placeholder odometer as a reading", async () => {
+    render(<FleetMonitoring />);
+    fireEvent.click(await screen.findByRole("button", { name: /Etios/ }));
+    await screen.findByText(/replayed from a public dataset/);
+    expect(screen.queryByText("0 km")).toBeNull();
+  });
+
+  it("leaves a demo vehicle's line as it was", async () => {
+    render(<FleetMonitoring />);
+    fireEvent.click(await screen.findByRole("button", { name: /Bolero/ }));
+    expect(await screen.findByText("MH12AB1001 · Chakan · batch B1")).toBeInTheDocument();
+    expect(screen.queryByText(/replayed from a public dataset/)).toBeNull();
+  });
+});

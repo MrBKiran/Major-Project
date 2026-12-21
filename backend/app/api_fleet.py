@@ -23,6 +23,7 @@ from app.auth.audit import record_principal
 from app.auth.deps import requires
 from app.auth.principal import Principal
 from app.auth.scope import can_access_vin, vin_predicate
+from app.db.real_cars import is_replayed
 from app.db.session import engine
 
 router = APIRouter(prefix="/api", tags=["fleet"])
@@ -43,8 +44,8 @@ async def fleet(
     """
     scope = vin_predicate(principal)
     sql = text(scope.apply("""
-        SELECT v.vin, v.model, v.city, v.batch_id, v.plant, v.odometer, v.oem,
-               c.name AS owner, c.language,
+        SELECT v.vin, v.model, v.variant, v.city, v.batch_id, v.plant, v.odometer, v.oem,
+               v.owner_id, c.name AS owner, c.language,
                p.component, p.failure_prob, p.days_to_failure, p.severity,
                (SELECT COUNT(*) FROM telemetry t WHERE t.vin = v.vin) AS telemetry_rows
         FROM vehicles v
@@ -69,6 +70,11 @@ async def fleet(
         rows = [dict(r._mapping) for r in conn.execute(
             sql, {**scope.params, "limit": page.limit, "offset": page.offset}).all()]
         total = conn.execute(count_sql, scope.params).scalar() or 0
+
+    # A car replayed from a public log (app/db/real_cars.py) is flagged so the
+    # page can say its data is a recorded drive. The owner id itself is not sent.
+    for r in rows:
+        r["replayed"] = is_replayed(r["vin"], r.pop("owner_id"))
 
     # Row scope decided which vehicles; redaction decides which columns. An OEM
     # quality engineer sees the failure, not the owner's name.
@@ -113,6 +119,7 @@ async def vehicle_detail(
     info = await asyncio.to_thread(vehicle_info, vin)
     if not info:
         raise HTTPException(404, f"unknown vin {vin}")
+    info["replayed"] = is_replayed(vin, info["owner_id"])
 
     df = await asyncio.to_thread(telemetry_window, vin, minutes)
     history = await asyncio.to_thread(maintenance_history, vin, 10)
