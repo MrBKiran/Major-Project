@@ -250,6 +250,32 @@ class PushDevice(Base):
         DateTime(timezone=True), default=lambda: dt.datetime.now(dt.timezone.utc)
     )
 
+class Notification(Base):
+    """One message in an owner's in-app inbox (app/notifications.py).
+
+    Written whether or not a push is also sent: the inbox is how the owner sees
+    what they were told even with notifications off on the phone, or on the web.
+    `dedupe_key` makes a reminder or alert idempotent — a second attempt to send
+    the same one is ignored.
+    """
+
+    __tablename__ = "notifications"
+    __table_args__ = (UniqueConstraint("user_id", "dedupe_key", name="uq_notifications_dedupe"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(24))
+    title: Mapped[str] = mapped_column(String(120))
+    body: Mapped[str] = mapped_column(String(500))
+    vin: Mapped[str | None] = mapped_column(String(32), default=None)
+    deeplink: Mapped[str | None] = mapped_column(String(64), default=None)
+    dedupe_key: Mapped[str | None] = mapped_column(String(80), default=None)
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: dt.datetime.now(dt.timezone.utc), index=True
+    )
+    read_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+
 class RetiredMembership(Base):
     """A membership moved or removed when a role was retired from the policy.
 

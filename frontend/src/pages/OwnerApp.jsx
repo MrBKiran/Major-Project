@@ -45,6 +45,7 @@ import { ToastProvider, useToast } from "./owner/Toast.jsx";
 import { WaitCalc } from "./owner/WaitCalc.jsx";
 import { HealthRing, OwnerStage } from "./owner/Stage.jsx";
 import OwnerAccount, { Onboarding } from "./owner/OwnerAccount.jsx";
+import NotificationsCard, { useNotifications } from "./owner/Notifications.jsx";
 
 /** Readings taken with the ignition off are not evidence of wear — the backend's
  *  `latest_reading` filters to engine-running rows before quoting a number, so
@@ -138,7 +139,18 @@ export default function OwnerApp({ standalone = false }) {
     ? upcoming
     : booking || upcoming;
 
-  const content = screen === "account" ? (
+  // Tapping a notification opens what it is about, as tapping its push does on the phone.
+  const openNotification = (n) => {
+    if (n.deeplink === "autosaarthi://evidence" && top) setScreen("why");
+    else setScreen("home");
+  };
+
+  const content = screen === "inbox" ? (
+    <div className="space-y-4 p-4">
+      <ScreenHeader title="Notifications" back={() => setScreen("home")} />
+      <NotificationsCard onOpen={openNotification} />
+    </div>
+  ) : screen === "account" ? (
     <div className="space-y-4 p-4">
       <ScreenHeader title="Account" back={() => setScreen("home")} />
       <OwnerAccount />
@@ -198,6 +210,7 @@ export default function OwnerApp({ standalone = false }) {
         }}
       >
         <div style={{ display: "flex", justifyContent: "flex-end", padding: "10px 14px 0" }}>
+          <InboxButton key={screen} onClick={() => setScreen("inbox")} color={t.dim} />
           <button
             type="button"
             onClick={() => setScreen("account")}
@@ -234,7 +247,12 @@ export default function OwnerApp({ standalone = false }) {
         <WebPanel>{body}</WebPanel>
       ) : screen === "home" ? (
         // The dashboard: the car, the decision, the readings, the history.
-        body
+        <>
+          <div className="-mb-2 flex justify-end px-1">
+            <InboxButton onClick={() => setScreen("inbox")} color="var(--color-fg-muted)" />
+          </div>
+          {body}
+        </>
       ) : (
         // A detail view keeps the car in sight: twin on the left, the work on the right.
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
@@ -263,7 +281,26 @@ export default function OwnerApp({ standalone = false }) {
 /* ── chrome ──────────────────────────────────────────────────────────────── */
 
 /** What each detail view is called in the breadcrumb. */
-const CRUMBS = { why: "Evidence", agent: "Assistant", booked: "Receipt", history: "All visits" };
+const CRUMBS = { why: "Evidence", agent: "Assistant", booked: "Receipt", history: "All visits", inbox: "Notifications" };
+
+/** "Inbox", with how many are unread. Remounted on each screen change, so the count is fresh. */
+function InboxButton({ onClick, color: ink }) {
+  const { box } = useNotifications();
+  const unread = box?.unread || 0;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+      style={{
+        border: "none", background: "transparent", padding: "8px 6px", minHeight: 44,
+        fontFamily: SANS, fontSize: 13, color: ink, cursor: "pointer",
+      }}
+    >
+      Inbox{unread ? ` (${unread})` : ""}
+    </button>
+  );
+}
 
 /** A screen's entrance: it swings in on its hinge, in perspective. GSAP removes
  *  its inline transform when it lands, so nothing stays rotated or becomes a

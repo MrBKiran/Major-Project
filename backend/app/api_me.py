@@ -1,4 +1,4 @@
-"""The signed-in owner's own account: profile, the cars they add, deleting it.
+"""The signed-in owner's own account: profile, the cars they add, their notifications, deleting it.
 
 Every route acts on the caller's own rows, found from the session's user id;
 nothing in a request names whose account it is. The logic is in app/account.py.
@@ -12,7 +12,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, EmailStr, Field
 
-from app import account
+from app import account, notifications
 from app.auth.audit import record_principal
 from app.auth.deps import requires
 from app.auth.principal import Principal
@@ -118,3 +118,22 @@ async def delete_account(req: DeleteRequest,
     record_principal(principal, "account.deleted", subject=principal.user_id)
     result = await asyncio.to_thread(account.delete_account, principal.user_id)
     return {"deleted": True, **result}
+
+
+# ── notifications ────────────────────────────────────────────────────────────
+
+class MarkRead(BaseModel):
+    # The ids to mark read; leave out to mark everything read.
+    ids: list[int] | None = Field(default=None, max_length=200)
+
+
+@router.get("/notifications")
+async def list_notifications(limit: int = 50, principal: Principal = Depends(owner)) -> dict:
+    """The owner's inbox, newest first, and how many are unread."""
+    return await asyncio.to_thread(notifications.inbox, principal.user_id, limit)
+
+
+@router.post("/notifications/read")
+async def read_notifications(req: MarkRead, principal: Principal = Depends(owner)) -> dict:
+    marked = await asyncio.to_thread(notifications.mark_read, principal.user_id, req.ids)
+    return {"marked": marked}

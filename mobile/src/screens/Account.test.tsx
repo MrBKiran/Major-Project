@@ -7,6 +7,9 @@ import { renderWithSession, SESSION } from '@/test/harness';
 
 import Account from './Account';
 
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+
 const status = () => screen.getByTestId('status').props.children;
 
 const PROFILE = {
@@ -27,6 +30,7 @@ async function open(push?: 'registered' | 'denied' | 'unavailable', routes: Reco
       'POST /api/auth/logout': () => ({ revoked: true, scope: 'all_sessions' }),
       'GET /api/me/profile': () => PROFILE,
       'GET /api/me/cars': () => ({ cars: CARS }),
+      'GET /api/me/notifications': () => ({ unread: 2, notifications: [] }),
       ...routes,
     },
   });
@@ -99,3 +103,10 @@ it('never shows the placeholder email of an owner who signed up with their numbe
   expect(await screen.findByText(/cannot be changed here/)).toBeOnTheScreen();
   expect(screen.queryByText(/phone\.autosaarthi\.invalid/)).toBeNull();
 });
+
+it('opens the notifications kept in the app, saying how many are unread', async () => {
+  await open('registered');
+  fireEvent.press(await screen.findByText('See notifications (2 unread)'));
+  expect(mockPush).toHaveBeenCalledWith('/inbox');
+});
+

@@ -47,7 +47,7 @@ from app.auth.scope import can_access_vin
 from app.db import chat as chat_db
 from app.db.session import engine
 from app.graph.master import BOOKING_PLAN_ADDITIONS, INITIAL_PLAN
-from app.graph.nodes.customer_engagement import ACCEPT_PHRASES, _slot_phrasing
+from app.graph.nodes.customer_engagement import ACCEPT_PHRASES, _slot_phrasing, booking_push
 from app.graph.nodes.scheduling import WEEKEND, rank_slots
 from app.llm.answering import build_answer_facts
 from app.llm.fixtures import classify_objection
@@ -423,8 +423,7 @@ async def chat_reply(req: ChatReplyRequest, principal: Principal = Depends(requi
                                   "text": r.data["text"], "source": r.data.get("source")})
                 await invoke(ENGAGEMENT_ID, "notify.push", {
                     "customer_id": customer.get("customer_id"),
-                    "title": "Appointment confirmed",
-                    "body": f"{booking.get('center_id')} — {booking.get('slot_start')}",
+                    **await asyncio.to_thread(booking_push, booking),
                 }, agent_ctx)
             else:
                 turns.append({"role": "agent", "strategy": None, "agent": SCHEDULING_ID,
