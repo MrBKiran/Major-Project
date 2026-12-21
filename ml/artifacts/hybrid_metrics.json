@@ -1,0 +1,858 @@
+{
+  "what": "Real healthy carOBD windows with the simulator's OBD-visible faults added; three classifiers tested on held-out real drives with faults added",
+  "caveat": "The faults are simulated (simulator/vehicles.yaml), and all real data is one car. This measures separating the simulator's fault patterns from real driving noise, not detection of real wear.",
+  "data": {
+    "real": {
+      "dataset": "carOBD",
+      "repo": "https://github.com/eron93br/carOBD",
+      "drives": 129,
+      "train_drives": 77,
+      "test_drives": 51,
+      "train_windows": 488,
+      "test_windows": 173
+    },
+    "window_seconds": 300,
+    "train_stride_s": 150,
+    "test_stride_s": 300,
+    "faults_added": {
+      "water_pump_impeller_wear": {
+        "component": "water_pump",
+        "drivers_used": {
+          "coolant_temp": {
+            "mode": "ramp",
+            "from": 0.0,
+            "to": 14.0,
+            "curve": "exponential"
+          },
+          "engine_rpm": {
+            "mode": "variance",
+            "factor": 1.35
+          }
+        },
+        "drivers_dropped": [
+          "lub_oil_temp"
+        ]
+      },
+      "battery_sulphation": {
+        "component": "battery",
+        "drivers_used": {
+          "battery_voltage": {
+            "mode": "ramp",
+            "from": 0.0,
+            "to": -1.4,
+            "curve": "linear"
+          }
+        },
+        "drivers_dropped": []
+      },
+      "injector_fouling": {
+        "component": "fuel_injector",
+        "drivers_used": {
+          "engine_rpm": {
+            "mode": "variance",
+            "factor": 1.5
+          }
+        },
+        "drivers_dropped": [
+          "fuel_pressure"
+        ]
+      }
+    },
+    "faults_not_possible": [
+      "brake_pad_wear",
+      "oil_pump_pressure_loss"
+    ],
+    "wear_levels": {
+      "train": "2 per fault, uniform 0 to 0.97",
+      "test_early": [
+        0.15,
+        0.5
+      ],
+      "test_late": [
+        0.5,
+        0.97
+      ],
+      "labelled_healthy_below": 0.15
+    },
+    "rows": {
+      "hybrid_train": 3416,
+      "hybrid_test": 1211,
+      "simulator_train": 3416,
+      "simulator_test": 1050
+    },
+    "label_counts_hybrid_train": {
+      "battery": 832,
+      "fuel_injector": 828,
+      "none": 922,
+      "water_pump": 834
+    }
+  },
+  "model": {
+    "type": "HistGradientBoostingClassifier",
+    "max_iter": 300,
+    "learning_rate": 0.1,
+    "max_leaf_nodes": 31,
+    "early_stopping": false,
+    "class_weight": "balanced",
+    "random_state": 42,
+    "features": [
+      "engine_rpm_mean",
+      "engine_rpm_std",
+      "engine_rpm_p10",
+      "engine_rpm_p90",
+      "coolant_temp_mean",
+      "coolant_temp_std",
+      "coolant_temp_p10",
+      "coolant_temp_p90",
+      "battery_voltage_mean",
+      "battery_voltage_std",
+      "battery_voltage_p10",
+      "battery_voltage_p90",
+      "engine_load_mean",
+      "engine_load_std",
+      "engine_load_p10",
+      "engine_load_p90",
+      "throttle_position_mean",
+      "throttle_position_std",
+      "throttle_position_p10",
+      "throttle_position_p90",
+      "intake_manifold_pressure_mean",
+      "intake_manifold_pressure_std",
+      "intake_manifold_pressure_p10",
+      "intake_manifold_pressure_p90",
+      "intake_air_temp_mean",
+      "intake_air_temp_std",
+      "intake_air_temp_p10",
+      "intake_air_temp_p90",
+      "speed_mean",
+      "speed_std",
+      "speed_p10",
+      "speed_p90",
+      "rpm_jitter",
+      "idle_rpm_std",
+      "coolant_max",
+      "coolant_slope_per_min",
+      "cold_share"
+    ],
+    "alarm_budget": 0.05,
+    "alarm_budget_rule": "threshold on P(healthy) from 5-fold out-of-fold predictions grouped by drive, on each model's own training data"
+  },
+  "results_on_held_out_real_drives": {
+    "simulator_only": {
+      "likeliest_class": {
+        "windows": 1211,
+        "balanced_accuracy": 0.414,
+        "healthy_false_alarm": 0.965,
+        "healthy_windows": 173,
+        "by_fault": {
+          "water_pump": {
+            "early": {
+              "windows": 173,
+              "recall": 0.289,
+              "flagged": 0.971
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.555,
+              "flagged": 0.983
+            }
+          },
+          "battery": {
+            "early": {
+              "windows": 173,
+              "recall": 0.942,
+              "flagged": 1.0
+            },
+            "late": {
+              "windows": 173,
+              "recall": 1.0,
+              "flagged": 1.0
+            }
+          },
+          "fuel_injector": {
+            "early": {
+              "windows": 173,
+              "recall": 0.225,
+              "flagged": 0.965
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.231,
+              "flagged": 0.971
+            }
+          }
+        },
+        "confusion": {
+          "labels": [
+            "none",
+            "water_pump",
+            "battery",
+            "fuel_injector"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              6,
+              46,
+              82,
+              39
+            ],
+            [
+              8,
+              146,
+              127,
+              65
+            ],
+            [
+              0,
+              0,
+              336,
+              10
+            ],
+            [
+              11,
+              92,
+              164,
+              79
+            ]
+          ]
+        }
+      },
+      "at_alarm_budget": {
+        "threshold_p_healthy": 0.6256,
+        "windows": 1211,
+        "balanced_accuracy": 0.414,
+        "healthy_false_alarm": 0.965,
+        "healthy_windows": 173,
+        "by_fault": {
+          "water_pump": {
+            "early": {
+              "windows": 173,
+              "recall": 0.289,
+              "flagged": 0.971
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.555,
+              "flagged": 0.983
+            }
+          },
+          "battery": {
+            "early": {
+              "windows": 173,
+              "recall": 0.942,
+              "flagged": 1.0
+            },
+            "late": {
+              "windows": 173,
+              "recall": 1.0,
+              "flagged": 1.0
+            }
+          },
+          "fuel_injector": {
+            "early": {
+              "windows": 173,
+              "recall": 0.225,
+              "flagged": 0.965
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.231,
+              "flagged": 0.971
+            }
+          }
+        },
+        "confusion": {
+          "labels": [
+            "none",
+            "water_pump",
+            "battery",
+            "fuel_injector"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              6,
+              46,
+              82,
+              39
+            ],
+            [
+              8,
+              146,
+              127,
+              65
+            ],
+            [
+              0,
+              0,
+              336,
+              10
+            ],
+            [
+              11,
+              92,
+              164,
+              79
+            ]
+          ]
+        }
+      }
+    },
+    "hybrid": {
+      "likeliest_class": {
+        "windows": 1211,
+        "balanced_accuracy": 0.783,
+        "healthy_false_alarm": 0.405,
+        "healthy_windows": 173,
+        "by_fault": {
+          "water_pump": {
+            "early": {
+              "windows": 173,
+              "recall": 0.798,
+              "flagged": 0.919
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.977,
+              "flagged": 1.0
+            }
+          },
+          "battery": {
+            "early": {
+              "windows": 173,
+              "recall": 0.913,
+              "flagged": 0.942
+            },
+            "late": {
+              "windows": 173,
+              "recall": 1.0,
+              "flagged": 1.0
+            }
+          },
+          "fuel_injector": {
+            "early": {
+              "windows": 173,
+              "recall": 0.59,
+              "flagged": 0.636
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.792,
+              "flagged": 0.815
+            }
+          }
+        },
+        "confusion": {
+          "labels": [
+            "none",
+            "water_pump",
+            "battery",
+            "fuel_injector"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              103,
+              10,
+              0,
+              60
+            ],
+            [
+              14,
+              307,
+              0,
+              25
+            ],
+            [
+              10,
+              1,
+              331,
+              4
+            ],
+            [
+              95,
+              12,
+              0,
+              239
+            ]
+          ]
+        }
+      },
+      "at_alarm_budget": {
+        "threshold_p_healthy": 0.0001,
+        "windows": 1211,
+        "balanced_accuracy": 0.686,
+        "healthy_false_alarm": 0.006,
+        "healthy_windows": 173,
+        "by_fault": {
+          "water_pump": {
+            "early": {
+              "windows": 173,
+              "recall": 0.503,
+              "flagged": 0.52
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.954,
+              "flagged": 0.96
+            }
+          },
+          "battery": {
+            "early": {
+              "windows": 173,
+              "recall": 0.809,
+              "flagged": 0.809
+            },
+            "late": {
+              "windows": 173,
+              "recall": 1.0,
+              "flagged": 1.0
+            }
+          },
+          "fuel_injector": {
+            "early": {
+              "windows": 173,
+              "recall": 0.081,
+              "flagged": 0.087
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.156,
+              "flagged": 0.162
+            }
+          }
+        },
+        "confusion": {
+          "labels": [
+            "none",
+            "water_pump",
+            "battery",
+            "fuel_injector"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              172,
+              0,
+              0,
+              1
+            ],
+            [
+              90,
+              252,
+              0,
+              4
+            ],
+            [
+              33,
+              0,
+              313,
+              0
+            ],
+            [
+              303,
+              2,
+              0,
+              41
+            ]
+          ]
+        }
+      }
+    },
+    "combined": {
+      "likeliest_class": {
+        "windows": 1211,
+        "balanced_accuracy": 0.772,
+        "healthy_false_alarm": 0.428,
+        "healthy_windows": 173,
+        "by_fault": {
+          "water_pump": {
+            "early": {
+              "windows": 173,
+              "recall": 0.786,
+              "flagged": 0.908
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.977,
+              "flagged": 0.994
+            }
+          },
+          "battery": {
+            "early": {
+              "windows": 173,
+              "recall": 0.925,
+              "flagged": 0.948
+            },
+            "late": {
+              "windows": 173,
+              "recall": 1.0,
+              "flagged": 1.0
+            }
+          },
+          "fuel_injector": {
+            "early": {
+              "windows": 173,
+              "recall": 0.561,
+              "flagged": 0.613
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.78,
+              "flagged": 0.815
+            }
+          }
+        },
+        "confusion": {
+          "labels": [
+            "none",
+            "water_pump",
+            "battery",
+            "fuel_injector"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              99,
+              11,
+              1,
+              62
+            ],
+            [
+              17,
+              305,
+              0,
+              24
+            ],
+            [
+              9,
+              0,
+              333,
+              4
+            ],
+            [
+              99,
+              13,
+              2,
+              232
+            ]
+          ]
+        }
+      },
+      "at_alarm_budget": {
+        "threshold_p_healthy": 0.0061,
+        "windows": 1211,
+        "balanced_accuracy": 0.751,
+        "healthy_false_alarm": 0.023,
+        "healthy_windows": 173,
+        "by_fault": {
+          "water_pump": {
+            "early": {
+              "windows": 173,
+              "recall": 0.682,
+              "flagged": 0.717
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.971,
+              "flagged": 0.983
+            }
+          },
+          "battery": {
+            "early": {
+              "windows": 173,
+              "recall": 0.89,
+              "flagged": 0.896
+            },
+            "late": {
+              "windows": 173,
+              "recall": 1.0,
+              "flagged": 1.0
+            }
+          },
+          "fuel_injector": {
+            "early": {
+              "windows": 173,
+              "recall": 0.179,
+              "flagged": 0.191
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.329,
+              "flagged": 0.341
+            }
+          }
+        },
+        "confusion": {
+          "labels": [
+            "none",
+            "water_pump",
+            "battery",
+            "fuel_injector"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              169,
+              0,
+              0,
+              4
+            ],
+            [
+              52,
+              286,
+              0,
+              8
+            ],
+            [
+              18,
+              0,
+              327,
+              1
+            ],
+            [
+              254,
+              4,
+              0,
+              88
+            ]
+          ]
+        }
+      }
+    },
+    "shuffled_label_control": {
+      "likeliest_class": {
+        "windows": 1211,
+        "balanced_accuracy": 0.228,
+        "healthy_false_alarm": 0.699,
+        "healthy_windows": 173,
+        "by_fault": {
+          "water_pump": {
+            "early": {
+              "windows": 173,
+              "recall": 0.197,
+              "flagged": 0.647
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.272,
+              "flagged": 0.751
+            }
+          },
+          "battery": {
+            "early": {
+              "windows": 173,
+              "recall": 0.11,
+              "flagged": 0.671
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.237,
+              "flagged": 0.798
+            }
+          },
+          "fuel_injector": {
+            "early": {
+              "windows": 173,
+              "recall": 0.191,
+              "flagged": 0.636
+            },
+            "late": {
+              "windows": 173,
+              "recall": 0.22,
+              "flagged": 0.671
+            }
+          }
+        },
+        "confusion": {
+          "labels": [
+            "none",
+            "water_pump",
+            "battery",
+            "fuel_injector"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              52,
+              40,
+              41,
+              40
+            ],
+            [
+              104,
+              81,
+              98,
+              63
+            ],
+            [
+              92,
+              89,
+              60,
+              105
+            ],
+            [
+              120,
+              66,
+              89,
+              71
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "simulator_only_on_simulated_test": {
+    "likeliest_class": {
+      "windows": 1050,
+      "balanced_accuracy": 0.944,
+      "healthy_false_alarm": 0.067,
+      "healthy_windows": 150,
+      "by_fault": {
+        "water_pump": {
+          "early": {
+            "windows": 150,
+            "recall": 0.98,
+            "flagged": 0.987
+          },
+          "late": {
+            "windows": 150,
+            "recall": 1.0,
+            "flagged": 1.0
+          }
+        },
+        "battery": {
+          "early": {
+            "windows": 150,
+            "recall": 1.0,
+            "flagged": 1.0
+          },
+          "late": {
+            "windows": 150,
+            "recall": 1.0,
+            "flagged": 1.0
+          }
+        },
+        "fuel_injector": {
+          "early": {
+            "windows": 150,
+            "recall": 0.707,
+            "flagged": 0.707
+          },
+          "late": {
+            "windows": 150,
+            "recall": 1.0,
+            "flagged": 1.0
+          }
+        }
+      },
+      "confusion": {
+        "labels": [
+          "none",
+          "water_pump",
+          "battery",
+          "fuel_injector"
+        ],
+        "rows_true_cols_predicted": [
+          [
+            140,
+            0,
+            0,
+            10
+          ],
+          [
+            2,
+            297,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            300,
+            0
+          ],
+          [
+            44,
+            0,
+            0,
+            256
+          ]
+        ]
+      }
+    },
+    "at_alarm_budget": {
+      "threshold_p_healthy": 0.6256,
+      "windows": 1050,
+      "balanced_accuracy": 0.944,
+      "healthy_false_alarm": 0.073,
+      "healthy_windows": 150,
+      "by_fault": {
+        "water_pump": {
+          "early": {
+            "windows": 150,
+            "recall": 0.98,
+            "flagged": 0.987
+          },
+          "late": {
+            "windows": 150,
+            "recall": 1.0,
+            "flagged": 1.0
+          }
+        },
+        "battery": {
+          "early": {
+            "windows": 150,
+            "recall": 1.0,
+            "flagged": 1.0
+          },
+          "late": {
+            "windows": 150,
+            "recall": 1.0,
+            "flagged": 1.0
+          }
+        },
+        "fuel_injector": {
+          "early": {
+            "windows": 150,
+            "recall": 0.72,
+            "flagged": 0.72
+          },
+          "late": {
+            "windows": 150,
+            "recall": 1.0,
+            "flagged": 1.0
+          }
+        }
+      },
+      "confusion": {
+        "labels": [
+          "none",
+          "water_pump",
+          "battery",
+          "fuel_injector"
+        ],
+        "rows_true_cols_predicted": [
+          [
+            139,
+            0,
+            0,
+            11
+          ],
+          [
+            2,
+            297,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            300,
+            0
+          ],
+          [
+            42,
+            0,
+            0,
+            258
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -7,7 +7,9 @@ driving, recorded through the same OBD-II port the app is designed for. With the
 1. **replay a real drive through the app**, so the backend and apps receive real readings;
 2. **compare real readings with the simulator's**, signal by signal;
 3. **test the normal-behaviour detector (M4) on real healthy driving**, to see whether its
-   2% false-alarm rate holds on a real car.
+   2% false-alarm rate holds on a real car;
+4. **build hybrid training data**: real healthy driving with the simulator's faults added on
+   top, and see whether it trains a better fault classifier than the simulator alone.
 
 What real data cannot do here: neither dataset contains a single real failure. So the failure
 models (M1 health class, M2 component failure) stay trained on the simulator, and nothing below
@@ -196,6 +198,101 @@ Limits: the calibration and offset tests use one car; VED scores only 84 of its 
 most trips are too short to give 8 one-a-minute readings with all four signals present; and no
 real fault exists in any of these logs.
 
+## 4. Hybrid data: real driving with simulated faults
+
+No public log has a labelled failure, and the simulator's healthy driving does not look like a
+real car's (section 2). Hybrid data takes the healthy part from real driving and only the fault
+from the simulator:
+
+- **Real part.** The Etios's 129 drives, one reading a second, cut into five-minute windows of
+  the engine running (a stall starts a new window). Drives are split 3 in 5 for training (77
+  drives, 488 overlapping windows) and 2 in 5 for testing (51 drives, 173 windows). No drive is
+  on both sides.
+- **Fault part.** `ml/train/hybrid_real_faults.py` reads each fault from
+  `simulator/vehicles.yaml` and applies it exactly as the simulator does (same drivers, same
+  wear curves). A drift is added to the real readings; extra noise is added so the variance
+  rises by the same amount as in the simulator. Readings are then rounded back to what a reader
+  reports (RPM in quarters, whole degrees, millivolts), so a 0.4 °C drift stays invisible, as it
+  would on a real car.
+- **Labels** follow the training set's rule: wear below 15% counts as healthy.
+
+Only the faults a plain OBD-II reader can see can be added:
+
+| Fault | Added | Dropped (no real log has the signal) |
+|---|---|---|
+| Water-pump impeller wear | coolant drifts up (to +14 °C, slow then fast), RPM noisier | oil temperature |
+| Battery sulphation | voltage drops (to −1.4 V, steadily) | — |
+| Injector fouling | RPM noisier | fuel pressure |
+| Brake-pad wear, oil-pump pressure loss | not possible: they only move brake fluid and oil pressure | |
+
+Each training window appears as recorded plus twice per fault at random wear; each test window
+appears as recorded plus once per fault at early wear (15–50%) and once at late wear (50–97%).
+That gives 3,416 training rows and 1,211 test rows. They are written, with the features below,
+to `data/hybrid/carobd_hybrid_windows.csv`. The file is git-ignored because it is derived from
+carOBD; the script rebuilds it in about four minutes.
+
+### Does it train a better classifier?
+
+Three classifiers with the same 37 features (each signal's level and spread, RPM jitter, idle
+RPM spread, coolant peak and slope, share of cold readings) and the same settings, tested on the
+same held-out real drives with faults added:
+
+- **Simulator only**: trained on the same number of simulated windows, the way the app's models
+  are trained now.
+- **Hybrid**: trained on the hybrid training windows.
+- **Both**: trained on the two together.
+
+A classifier that calls everything a fault catches every fault, so each is held to the same
+false-alarm budget: it may alarm on 5% of healthy windows, a level set on its own training data
+(five folds grouped by drive, so the test drives play no part). This mirrors how M4 is
+calibrated.
+
+![Hybrid results](../ml/artifacts/hybrid_recall.png)
+
+| Trained on | Healthy real windows flagged | Water pump, early / late | Battery, early / late | Injector, early / late |
+|---|---|---|---|---|
+| Simulator only | **96.5%** | 29% / 56% | 94% / 100% | 23% / 23% |
+| Hybrid | 0.6% | 50% / 95% | 81% / 100% | 8% / 16% |
+| Both | 2.3% | **68% / 97%** | **89% / 100%** | **18% / 33%** |
+
+173 windows in each cell. The percentages under each fault are windows where the classifier
+named the right part.
+
+- **The simulator alone does not transfer.** On simulated test cars it flags 7% of healthy
+  windows and scores 0.94 balanced accuracy. On the real car it flags 96.5% of healthy windows,
+  mostly as a worn battery: the Etios charges at about 13.7 V, where the simulator's healthy car
+  sits at 14.2 V. Its high battery figures mean nothing, because it calls nearly everything a
+  fault.
+- **Hybrid data fixes that, and adding simulated windows helps.** Trained on real driving, the
+  classifier leaves 99% of healthy real windows alone and still catches 95% of late water-pump
+  wear and all late battery wear. Adding the simulated windows ("Both") catches more early
+  faults (68% of early water-pump wear against 50%) for 2.3% false alarms. That is the best of
+  the three.
+- **Injector fouling is barely visible.** Its only sign a reader sees is extra RPM noise, at
+  most about 49 rpm, which is small next to real RPM's own variation. Even "Both" catches only a
+  third of late cases. Without the budget the hybrid classifier would flag 40% of healthy
+  windows, nearly all as injector fouling.
+- **Controls.** With the training labels shuffled, balanced accuracy falls to 0.23 (chance is
+  0.25), so the results do not come from a leak between training and test windows.
+
+The classifiers' probabilities are overconfident (the healthy thresholds that give a 5% budget
+are 0.0001 and 0.006, not 0.5), so the budget is set by ranking windows, not by a 50% cut-off.
+On the test drives the budget held: 0.6% and 2.3% against the 5% allowed.
+
+### Limits
+
+- **The faults are simulated.** This measures how well a classifier separates the simulator's
+  fault patterns from real driving noise. A real failing water pump may not drift the coolant
+  the way `vehicles.yaml` says, so none of this is accuracy on real failures.
+- **One car.** Every real window comes from one Toyota Etios. The test drives are other drives
+  of the same car; nothing here says how a classifier does on another car.
+- **Battery is the most optimistic result.** With the engine running, the reader shows the
+  alternator's charging voltage. The simulator lowers it as the battery wears; a real sulphated
+  battery may barely move it until the alternator cannot keep up.
+- **Three of five parts.** Brake pads and the oil pump cannot be added, and oil temperature and
+  fuel pressure are dropped from the other faults, so these faults are weaker than in the
+  simulator's own data.
+
 ## What to say in a report
 
 - The models are trained and tested on simulated data. Their accuracy figures describe the
@@ -206,6 +303,11 @@ real fault exists in any of these logs.
   healthy driving (100% on the Etios, 75% on VED). The same method, calibrated on the real car,
   holds about 3% on drives it has not seen, and catches injected faults of about +10 °C coolant
   (warm engine) and −0.6 to −1.0 V battery voltage.
+- Hybrid data (real healthy driving with the simulator's faults added) trains a fault
+  classifier that transfers to the real car where a simulator-only one does not: 2.3% false
+  alarms on unseen drives against 96.5%, with late water-pump and battery wear caught almost
+  every time. The faults are still simulated and the real data is one car, so this shows the
+  method, not accuracy on real failures.
 - So the approach transfers, but each car (or car model) needs calibrating on its own healthy
   driving, and failure prediction on real cars would need real failure records, which no public
   dataset found for this project provides.
@@ -215,16 +317,18 @@ real fault exists in any of these logs.
 ```
 python ml\train\compare_real_sim.py     # about 3 minutes; writes real_vs_sim_metrics.json
 python ml\train\eval_real_m4.py         # about 5 minutes; writes real_m4_metrics.json and the chart
+python ml\train\hybrid_real_faults.py   # about 4 minutes; writes the hybrid dataset, hybrid_metrics.json and the chart
 ```
 
-Both read `data/raw/` as described above, use fixed seeds, and gave byte-identical results on
-repeat runs. Neither is part of `train_all.py`, so the app's normal setup does not need these
+All three read `data/raw/` as described above, use fixed seeds, and gave byte-identical results on
+repeat runs. None is part of `train_all.py`, so the app's normal setup does not need these
 downloads.
 
 Tests that need no download: `backend/tests/test_real_logs.py` (loaders),
-`test_replay_real.py` (replay) and `test_real_m4.py` (the evaluation's building blocks). They
+`test_replay_real.py` (replay), `test_real_m4.py` (the evaluation's building blocks) and
+`test_hybrid_faults.py` (the fault is the simulator's, labels, the split). They
 run with the rest of the backend tests. To run only these without the database, from `backend/`:
 
 ```
-python -m pytest --noconftest tests/test_real_logs.py tests/test_replay_real.py tests/test_real_m4.py
+python -m pytest --noconftest tests/test_real_logs.py tests/test_replay_real.py tests/test_real_m4.py tests/test_hybrid_faults.py
 ```
