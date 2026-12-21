@@ -1,0 +1,1457 @@
+{
+ "about": "Tool calls made by real agent runs over the demo fleet. Written by backend/scripts/capture_agent_runs.py; read by ml/train/train_ueba_baseline.py. No argument values are kept.",
+ "runs": [
+  {
+   "kind": "fleet",
+   "outcome": "booked",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 388,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.003,
+     "agent": "data_analysis_agent",
+     "tool": "telemetry.read_window",
+     "bytes": 55,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.041,
+     "agent": "data_analysis_agent",
+     "tool": "ml.health_classify",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.442,
+     "agent": "diagnosis_agent",
+     "tool": "ml.predict_component_failure",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.511,
+     "agent": "diagnosis_agent",
+     "tool": "maintenance.read_history",
+     "bytes": 34,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.517,
+     "agent": "diagnosis_agent",
+     "tool": "dtc.lookup",
+     "bytes": 17,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.522,
+     "agent": "diagnosis_agent",
+     "tool": "predictions.write",
+     "bytes": 183,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.53,
+     "agent": "scheduling_agent",
+     "tool": "crm.get_customer",
+     "bytes": 42,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.537,
+     "agent": "scheduling_agent",
+     "tool": "scheduler.get_slots",
+     "bytes": 86,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.548,
+     "agent": "customer_engagement_agent",
+     "tool": "crm.get_consent",
+     "bytes": 42,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.552,
+     "agent": "customer_engagement_agent",
+     "tool": "crm.get_customer",
+     "bytes": 42,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.584,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 540,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.617,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 537,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.624,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 540,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.63,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 537,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.637,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 539,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.643,
+     "agent": "customer_engagement_agent",
+     "tool": "voice.listen",
+     "bytes": 48,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.674,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 448,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.676,
+     "agent": "scheduling_agent",
+     "tool": "scheduler.hold",
+     "bytes": 90,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.697,
+     "agent": "customer_engagement_agent",
+     "tool": "notify.push",
+     "bytes": 135,
+     "vin": "self",
+     "customer": "self",
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.703,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 91,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "feedback",
+   "outcome": "feedback_captured",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 279,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.002,
+     "agent": "feedback_agent",
+     "tool": "crm.get_customer",
+     "bytes": 42,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.007,
+     "agent": "feedback_agent",
+     "tool": "voice.speak",
+     "bytes": 127,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.009,
+     "agent": "feedback_agent",
+     "tool": "voice.listen",
+     "bytes": 48,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.011,
+     "agent": "feedback_agent",
+     "tool": "survey.record",
+     "bytes": 113,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.018,
+     "agent": "feedback_agent",
+     "tool": "maintenance.append_record",
+     "bytes": 234,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.024,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 104,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "fleet",
+   "outcome": "completed",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 388,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.002,
+     "agent": "data_analysis_agent",
+     "tool": "telemetry.read_window",
+     "bytes": 55,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.011,
+     "agent": "data_analysis_agent",
+     "tool": "ml.health_classify",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.03,
+     "agent": "diagnosis_agent",
+     "tool": "ml.predict_component_failure",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.055,
+     "agent": "diagnosis_agent",
+     "tool": "maintenance.read_history",
+     "bytes": 34,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.06,
+     "agent": "diagnosis_agent",
+     "tool": "predictions.write",
+     "bytes": 66,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.065,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 87,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "fleet",
+   "outcome": "booked",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 387,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.002,
+     "agent": "data_analysis_agent",
+     "tool": "telemetry.read_window",
+     "bytes": 54,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.011,
+     "agent": "data_analysis_agent",
+     "tool": "ml.health_classify",
+     "bytes": 37,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.032,
+     "agent": "diagnosis_agent",
+     "tool": "ml.predict_component_failure",
+     "bytes": 37,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.084,
+     "agent": "diagnosis_agent",
+     "tool": "maintenance.read_history",
+     "bytes": 33,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.088,
+     "agent": "diagnosis_agent",
+     "tool": "predictions.write",
+     "bytes": 182,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.093,
+     "agent": "scheduling_agent",
+     "tool": "crm.get_customer",
+     "bytes": 41,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.098,
+     "agent": "scheduling_agent",
+     "tool": "scheduler.get_slots",
+     "bytes": 86,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.103,
+     "agent": "customer_engagement_agent",
+     "tool": "crm.get_consent",
+     "bytes": 41,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.107,
+     "agent": "customer_engagement_agent",
+     "tool": "crm.get_customer",
+     "bytes": 41,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.139,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 482,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.145,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 479,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.154,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 482,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.159,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 479,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.164,
+     "agent": "customer_engagement_agent",
+     "tool": "voice.listen",
+     "bytes": 48,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.168,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 447,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.17,
+     "agent": "scheduling_agent",
+     "tool": "scheduler.hold",
+     "bytes": 89,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.18,
+     "agent": "scheduling_agent",
+     "tool": "scheduler.confirm",
+     "bytes": 122,
+     "vin": "self",
+     "customer": "self",
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.188,
+     "agent": "customer_engagement_agent",
+     "tool": "notify.push",
+     "bytes": 134,
+     "vin": "self",
+     "customer": "self",
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.192,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 87,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "feedback",
+   "outcome": "feedback_captured",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 278,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.003,
+     "agent": "feedback_agent",
+     "tool": "crm.get_customer",
+     "bytes": 41,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.008,
+     "agent": "feedback_agent",
+     "tool": "voice.speak",
+     "bytes": 127,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.012,
+     "agent": "feedback_agent",
+     "tool": "voice.listen",
+     "bytes": 48,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.016,
+     "agent": "feedback_agent",
+     "tool": "survey.record",
+     "bytes": 113,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.028,
+     "agent": "feedback_agent",
+     "tool": "maintenance.append_record",
+     "bytes": 233,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.034,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 104,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "fleet",
+   "outcome": "completed",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 388,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.003,
+     "agent": "data_analysis_agent",
+     "tool": "telemetry.read_window",
+     "bytes": 55,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.011,
+     "agent": "data_analysis_agent",
+     "tool": "ml.health_classify",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.027,
+     "agent": "diagnosis_agent",
+     "tool": "ml.predict_component_failure",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.052,
+     "agent": "diagnosis_agent",
+     "tool": "maintenance.read_history",
+     "bytes": 34,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.056,
+     "agent": "diagnosis_agent",
+     "tool": "predictions.write",
+     "bytes": 66,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.061,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 87,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "fleet",
+   "outcome": "booked",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 388,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.003,
+     "agent": "data_analysis_agent",
+     "tool": "telemetry.read_window",
+     "bytes": 55,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.011,
+     "agent": "data_analysis_agent",
+     "tool": "ml.health_classify",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.029,
+     "agent": "diagnosis_agent",
+     "tool": "ml.predict_component_failure",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.067,
+     "agent": "diagnosis_agent",
+     "tool": "maintenance.read_history",
+     "bytes": 34,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.073,
+     "agent": "diagnosis_agent",
+     "tool": "dtc.lookup",
+     "bytes": 17,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.079,
+     "agent": "diagnosis_agent",
+     "tool": "predictions.write",
+     "bytes": 183,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.087,
+     "agent": "scheduling_agent",
+     "tool": "crm.get_customer",
+     "bytes": 42,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.093,
+     "agent": "scheduling_agent",
+     "tool": "scheduler.get_slots",
+     "bytes": 86,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.1,
+     "agent": "customer_engagement_agent",
+     "tool": "crm.get_consent",
+     "bytes": 42,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.105,
+     "agent": "customer_engagement_agent",
+     "tool": "crm.get_customer",
+     "bytes": 42,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.137,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 541,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.144,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 538,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.151,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 541,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.158,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 538,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.166,
+     "agent": "customer_engagement_agent",
+     "tool": "voice.listen",
+     "bytes": 48,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.17,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 448,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.172,
+     "agent": "scheduling_agent",
+     "tool": "scheduler.hold",
+     "bytes": 90,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.182,
+     "agent": "scheduling_agent",
+     "tool": "scheduler.confirm",
+     "bytes": 124,
+     "vin": "self",
+     "customer": "self",
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.19,
+     "agent": "customer_engagement_agent",
+     "tool": "notify.push",
+     "bytes": 135,
+     "vin": "self",
+     "customer": "self",
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.194,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 91,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "feedback",
+   "outcome": "feedback_captured",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 279,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.003,
+     "agent": "feedback_agent",
+     "tool": "crm.get_customer",
+     "bytes": 42,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.009,
+     "agent": "feedback_agent",
+     "tool": "voice.speak",
+     "bytes": 127,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.012,
+     "agent": "feedback_agent",
+     "tool": "voice.listen",
+     "bytes": 48,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.014,
+     "agent": "feedback_agent",
+     "tool": "survey.record",
+     "bytes": 113,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.021,
+     "agent": "feedback_agent",
+     "tool": "maintenance.append_record",
+     "bytes": 234,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.027,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 104,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "fleet",
+   "outcome": "completed",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 388,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.003,
+     "agent": "data_analysis_agent",
+     "tool": "telemetry.read_window",
+     "bytes": 55,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.009,
+     "agent": "data_analysis_agent",
+     "tool": "ml.health_classify",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.017,
+     "agent": "diagnosis_agent",
+     "tool": "ml.predict_component_failure",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.024,
+     "agent": "diagnosis_agent",
+     "tool": "maintenance.read_history",
+     "bytes": 34,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.029,
+     "agent": "diagnosis_agent",
+     "tool": "predictions.write",
+     "bytes": 66,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.034,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 85,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "fleet",
+   "outcome": "completed",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 388,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.003,
+     "agent": "data_analysis_agent",
+     "tool": "telemetry.read_window",
+     "bytes": 55,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.01,
+     "agent": "data_analysis_agent",
+     "tool": "ml.health_classify",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.018,
+     "agent": "diagnosis_agent",
+     "tool": "ml.predict_component_failure",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.025,
+     "agent": "diagnosis_agent",
+     "tool": "maintenance.read_history",
+     "bytes": 34,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.029,
+     "agent": "diagnosis_agent",
+     "tool": "predictions.write",
+     "bytes": 66,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.033,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 85,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "fleet",
+   "outcome": "completed",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 388,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.003,
+     "agent": "data_analysis_agent",
+     "tool": "telemetry.read_window",
+     "bytes": 55,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.009,
+     "agent": "data_analysis_agent",
+     "tool": "ml.health_classify",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.018,
+     "agent": "diagnosis_agent",
+     "tool": "ml.predict_component_failure",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.026,
+     "agent": "diagnosis_agent",
+     "tool": "maintenance.read_history",
+     "bytes": 34,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.032,
+     "agent": "diagnosis_agent",
+     "tool": "predictions.write",
+     "bytes": 66,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.038,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 85,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "fleet",
+   "outcome": "completed",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 388,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.003,
+     "agent": "data_analysis_agent",
+     "tool": "telemetry.read_window",
+     "bytes": 55,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.01,
+     "agent": "data_analysis_agent",
+     "tool": "ml.health_classify",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.02,
+     "agent": "diagnosis_agent",
+     "tool": "ml.predict_component_failure",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.029,
+     "agent": "diagnosis_agent",
+     "tool": "maintenance.read_history",
+     "bytes": 34,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.035,
+     "agent": "diagnosis_agent",
+     "tool": "predictions.write",
+     "bytes": 66,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.042,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 85,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "fleet",
+   "outcome": "booked",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 388,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.004,
+     "agent": "data_analysis_agent",
+     "tool": "telemetry.read_window",
+     "bytes": 55,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.016,
+     "agent": "data_analysis_agent",
+     "tool": "ml.health_classify",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.034,
+     "agent": "diagnosis_agent",
+     "tool": "ml.predict_component_failure",
+     "bytes": 38,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.069,
+     "agent": "diagnosis_agent",
+     "tool": "maintenance.read_history",
+     "bytes": 34,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.074,
+     "agent": "diagnosis_agent",
+     "tool": "predictions.write",
+     "bytes": 187,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.08,
+     "agent": "scheduling_agent",
+     "tool": "crm.get_customer",
+     "bytes": 42,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.085,
+     "agent": "scheduling_agent",
+     "tool": "scheduler.get_slots",
+     "bytes": 86,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.092,
+     "agent": "customer_engagement_agent",
+     "tool": "crm.get_consent",
+     "bytes": 42,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.097,
+     "agent": "customer_engagement_agent",
+     "tool": "crm.get_customer",
+     "bytes": 42,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.129,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 492,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.136,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 489,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.143,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 492,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.151,
+     "agent": "customer_engagement_agent",
+     "tool": "llm.persuade",
+     "bytes": 489,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.159,
+     "agent": "customer_engagement_agent",
+     "tool": "voice.listen",
+     "bytes": 48,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.163,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 448,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.166,
+     "agent": "scheduling_agent",
+     "tool": "scheduler.hold",
+     "bytes": 90,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.188,
+     "agent": "scheduling_agent",
+     "tool": "scheduler.confirm",
+     "bytes": 124,
+     "vin": "self",
+     "customer": "self",
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.201,
+     "agent": "customer_engagement_agent",
+     "tool": "notify.push",
+     "bytes": 135,
+     "vin": "self",
+     "customer": "self",
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.208,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 90,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  },
+  {
+   "kind": "feedback",
+   "outcome": "feedback_captured",
+   "calls": [
+    {
+     "dt": 0.0,
+     "agent": "master_agent",
+     "tool": "runs.write_plan",
+     "bytes": 279,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.004,
+     "agent": "feedback_agent",
+     "tool": "crm.get_customer",
+     "bytes": 42,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.014,
+     "agent": "feedback_agent",
+     "tool": "voice.speak",
+     "bytes": 127,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.021,
+     "agent": "feedback_agent",
+     "tool": "voice.listen",
+     "bytes": 48,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.025,
+     "agent": "feedback_agent",
+     "tool": "survey.record",
+     "bytes": 113,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.032,
+     "agent": "feedback_agent",
+     "tool": "maintenance.append_record",
+     "bytes": 232,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    },
+    {
+     "dt": 0.042,
+     "agent": "master_agent",
+     "tool": "runs.close",
+     "bytes": 107,
+     "vin": "self",
+     "customer": null,
+     "decision": "ALLOW"
+    }
+   ]
+  }
+ ]
+}

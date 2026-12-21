@@ -11,10 +11,13 @@ data/raw/*
 data/processed/*
 data/chroma/
 data/audit/*.jsonl
+data/audit/*.jsonl.lock
 # Generated development signing key (app/auth/keys.py) — a secret, never committed.
 data/.jwt_dev_key
 data/.jwt_dev_key.*.tmp
 ml/artifacts/*.joblib
+# Raw sequences for the sequence models; rebuilt by ml/train/train_all.py.
+data/synthetic/*.npz
 demo/audio/*.wav
 !**/.gitkeep
 .DS_Store

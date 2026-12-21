@@ -26,17 +26,24 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ARTIFACTS = ROOT / "ml" / "artifacts"
 DATASET = ROOT / "data" / "synthetic" / "vehicle_training_set.csv"
+# Raw telemetry sequences for the sequence models. Not committed (about 13 MB
+# compressed, rebuilt deterministically in seconds); it must describe the same
+# simulated vehicles as DATASET, so it is rebuilt whenever DATASET is.
+SEQUENCES = ROOT / "data" / "synthetic" / "vehicle_sequences.npz"
 AI4I = ROOT / "data" / "raw" / "ai4i2020.csv"
 
 # What the backend refuses to run without (see app/api_health.py), plus the
-# anomaly detector the UEBA layer loads.
+# anomaly detector and the UEBA Layer B baseline, which it uses when present
+# (without the baseline, Layer B falls back to fixed cold-start rules).
 REQUIRED = [
     "m1_health_classifier.joblib",
     "m2_component_classifier.joblib",
     "m2_progress_regressor.joblib",
     "m4_anomaly_detector.joblib",
+    "ueba_baseline.joblib",
 ]
-STEPS = ["train_m1_health.py", "train_m2_failure.py", "train_m4_anomaly.py"]
+STEPS = ["train_m1_health.py", "train_m2_failure.py", "train_m4_anomaly.py",
+         "train_ueba_baseline.py"]
 RECORD_SUFFIXES = (".json", ".png")
 
 
@@ -80,6 +87,10 @@ def main(argv: list[str] | None = None) -> int:
     if not DATASET.exists():
         print(f"{DATASET.relative_to(ROOT)} is missing; generating it first.")
         run_step("generate_dataset.py")
+        SEQUENCES.unlink(missing_ok=True)
+    if not SEQUENCES.exists():
+        print(f"{SEQUENCES.relative_to(ROOT)} is missing; generating it first.")
+        run_step("generate_sequences.py")
     if not AI4I.exists():
         print(f"note: {AI4I.relative_to(ROOT)} is not here, so the AI4I benchmark table in "
               "m2_metrics.json is left empty by the training run"

@@ -22,12 +22,14 @@ langchain-groq>=0.2.3
 langchain-google-genai>=2.0.9
 
 # ── rag ───────────────────────────────────────────────────────────────────
-# sentence-transformers pulls in torch (multi-GB) and the install ran this
-# machine out of memory alongside everything else below. Deferred until the
-# Manufacturing Quality Insights / CAPA-RAG work starts (Week 2) — neither is
-# needed for the M1/M2 + LangGraph skeleton being built now.
-# chromadb==0.5.23
-# sentence-transformers==3.3.1
+# CAPA search ranks by sentence embeddings (backend/app/rca/embeddings.py) and
+# falls back to TF-IDF when the model is unavailable. The model (about 90 MB)
+# downloads from Hugging Face on first use. 150 documents fit in memory, so
+# there is no vector database.
+sentence-transformers==3.3.1
+transformers==4.57.6                 # pinned with the next two: tested together
+huggingface-hub==0.36.2
+tokenizers==0.22.2
 
 # ── ml ────────────────────────────────────────────────────────────────────
 scikit-learn==1.6.0
@@ -42,6 +44,11 @@ scipy==1.15.3
 shap==0.46.0
 joblib==1.4.2
 matplotlib==3.9.4
+# PyTorch trains M4's LSTM detector and the M2 GRU comparison, and runs the CAPA
+# search model. On Windows and macOS this is the CPU build. On Linux, pip's
+# default build bundles CUDA (several GB), so install the CPU one first:
+#   pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1
 
 # ── voice ─────────────────────────────────────────────────────────────────
 # piper-tts pulls piper-phonemize, which ships no Windows wheel and needs a

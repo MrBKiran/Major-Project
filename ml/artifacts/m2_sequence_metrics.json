@@ -1,0 +1,87 @@
+{
+  "question": "Does a GRU reading the raw telemetry window beat the XGBoost classifier on the same vehicles?",
+  "data": {
+    "windows": 1560,
+    "ticks_per_window": 180,
+    "channels": [
+      "engine_rpm",
+      "coolant_temp",
+      "lub_oil_pressure",
+      "lub_oil_temp",
+      "fuel_pressure",
+      "battery_voltage",
+      "tyre_pressure",
+      "brake_fluid_pct",
+      "speed",
+      "ambient_temp",
+      "throttle_position",
+      "intake_air_temp",
+      "maf_rate",
+      "engine_load",
+      "intake_manifold_pressure",
+      "ignition_on"
+    ],
+    "test_rows": 312,
+    "split": "train_m2_failure.py's own: 20% test, stratified, random_state=42",
+    "gru_extra_inputs": [
+      "odometer_km",
+      "dtc_count"
+    ],
+    "gru_early_stopping_rows": 188
+  },
+  "xgboost_in_service": {
+    "accuracy": 0.9615,
+    "f1_macro": 0.9661,
+    "inputs": "137 window features"
+  },
+  "gru": {
+    "accuracy_mean": 0.9476,
+    "accuracy_spread": 0.0015,
+    "f1_macro_mean": 0.9538,
+    "f1_macro_spread": 0.0014,
+    "seeds": [
+      {
+        "seed": 0,
+        "best_epoch": 60,
+        "accuracy": 0.9487,
+        "f1_macro": 0.9542
+      },
+      {
+        "seed": 1,
+        "best_epoch": 35,
+        "accuracy": 0.9487,
+        "f1_macro": 0.9552
+      },
+      {
+        "seed": 2,
+        "best_epoch": 35,
+        "accuracy": 0.9455,
+        "f1_macro": 0.9519
+      }
+    ],
+    "architecture": "2-layer GRU (64 units) \u2192 last + mean state, with odometer and fault-code count \u2192 64-unit head \u2192 6 classes",
+    "training": "Adam 2e-3, batch 64, early stopping on validation macro F1 (patience 10, at most 60 epochs)"
+  },
+  "accuracy_by_stage": {
+    "xgboost": {
+      "healthy": 0.9674,
+      "early wear (progress < 0.4)": 0.875,
+      "mid (0.4 to 0.7)": 0.9851,
+      "late (0.7 and over)": 1.0
+    },
+    "gru_mean": {
+      "healthy": 0.913,
+      "early wear (progress < 0.4)": 0.8698,
+      "mid (0.4 to 0.7)": 1.0,
+      "late (0.7 and over)": 1.0
+    },
+    "gru_spread": {
+      "healthy": 0.0178,
+      "early wear (progress < 0.4)": 0.0321,
+      "mid (0.4 to 0.7)": 0.0,
+      "late (0.7 and over)": 0.0
+    }
+  },
+  "verdict": "XGBoost is ahead by 0.012 macro F1, more than the GRU's seed-to-seed spread: with 1,248 training windows (the GRU fits on 1,060 and stops early on the rest), the hand-built features beat learning a summary from raw ticks. XGBoost stays in service.",
+  "limits": "Simulated vehicles, as for every M2 number: this compares methods on the same data, not how either would do on real cars."
+}

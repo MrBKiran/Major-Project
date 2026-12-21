@@ -1,12 +1,135 @@
 {
-  "model": "IsolationForest(n_estimators=200, contamination=0.02)",
-  "trained_on": "healthy windows only",
-  "n_healthy_train": 260,
-  "n_faulty_eval": 650,
-  "threshold_p98_healthy": 0.5525,
-  "recall_on_faulty": 0.0954,
-  "false_alarm_rate_on_healthy": 0.0231,
-  "status": "NOT demo-ready \u2014 see limitation",
-  "limitation": "Recall is at noise level and this is a modelling confound, not a tuning issue: healthy and faulty score distributions overlap almost exactly (means ~0.48 vs ~0.51) across max_samples 32-256. Cause is drive-cycle load. deviation-from-nominal moves with load (0.25-0.8) by roughly the same magnitude degradation moves it, so a hard-working healthy vehicle is indistinguishable from a lightly-worn idle one. Fixing it needs load-conditioned features (residuals after regressing out drive cycle), not different hyperparameters. Do NOT put this number on a slide.",
-  "note": "M2 (supervised, 97% acc) is the detector the demo relies on. The same IsolationForest technique DOES work on the agent side in app/ueba/baseline.py, which is the UEBA Layer B story."
+  "served_model": "Load-conditioned residuals, linear",
+  "status": "reliable",
+  "recall_worn": 1.0,
+  "recall_early_wear": 0.9953,
+  "false_alarm_rate": 0.0085,
+  "recall_worn_by_degradation": {
+    "battery_sulphation": 1.0,
+    "brake_pad_wear": 1.0,
+    "injector_fouling": 1.0,
+    "oil_pump_pressure_loss": 1.0,
+    "water_pump_impeller_wear": 1.0
+  },
+  "comparison_table": [
+    {
+      "model": "IsolationForest on deviation (original)",
+      "recall_worn": 0.0328,
+      "recall_early_wear": 0.0279,
+      "false_alarm_rate": 0.0199,
+      "scorable_share": 1.0,
+      "threshold": 0.5582,
+      "recall_by_progress_decile": [
+        0.0152,
+        0.0154,
+        0.0164,
+        0.0303,
+        0.0351,
+        0.0135,
+        0.0556,
+        0.038,
+        0.0299,
+        0.0328
+      ]
+    },
+    {
+      "model": "LSTM autoencoder (no load input)",
+      "recall_worn": 0.4239,
+      "recall_early_wear": 0.3209,
+      "false_alarm_rate": 0.0312,
+      "scorable_share": 1.0,
+      "threshold": 0.6943,
+      "recall_by_progress_decile": [
+        0.0606,
+        0.1538,
+        0.3443,
+        0.3182,
+        0.3684,
+        0.4459,
+        0.3704,
+        0.4177,
+        0.3731,
+        0.5082
+      ]
+    },
+    {
+      "model": "Load-conditioned residuals, linear",
+      "recall_worn": 1.0,
+      "recall_early_wear": 0.9953,
+      "false_alarm_rate": 0.0085,
+      "scorable_share": 1.0,
+      "threshold": 4.9409,
+      "recall_by_progress_decile": [
+        0.3788,
+        0.9077,
+        0.9836,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "model": "Load-conditioned residuals, LSTM",
+      "recall_worn": 1.0,
+      "recall_early_wear": 1.0,
+      "false_alarm_rate": 0.0341,
+      "scorable_share": 1.0,
+      "threshold": 3.4132,
+      "recall_by_progress_decile": [
+        0.6061,
+        0.9846,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  ],
+  "progress_deciles": [
+    "0.0\u20130.1",
+    "0.1\u20130.2",
+    "0.2\u20130.3",
+    "0.3\u20130.4",
+    "0.4\u20130.5",
+    "0.5\u20130.6",
+    "0.6\u20130.7",
+    "0.7\u20130.8",
+    "0.8\u20130.9",
+    "0.9\u20131.0"
+  ],
+  "validation_used_to_choose": {
+    "Load-conditioned residuals, linear": {
+      "recall_early_wear": 0.9745,
+      "false_alarm_rate": 0.0028
+    },
+    "Load-conditioned residuals, LSTM": {
+      "recall_early_wear": 0.9872,
+      "false_alarm_rate": 0.0398
+    }
+  },
+  "evaluation": {
+    "healthy_vehicles": {
+      "train": 704,
+      "threshold_calibration": 352,
+      "validation": 352,
+      "test": 352
+    },
+    "wearing_vehicles": {
+      "validation": 650,
+      "test": 650
+    },
+    "worn": "progress \u2265 0.5",
+    "early_wear": "0.15 \u2264 progress < 0.5",
+    "threshold": "98th percentile of healthy calibration scores",
+    "note": "No detector saw a worn vehicle in training. Recall counts a window with too few engine-running readings to score as a miss. All data is simulated (simulator/vehicles.yaml); these numbers show the method, not field accuracy."
+  },
+  "why_the_original_failed": "It judged each sensor by its last reading's distance from the middle of the nominal band. Sensor levels move with drive-cycle load by about as much as wear moves them, so a hard-working healthy vehicle looked as abnormal as a worn one, and a last reading taken with the engine off looked broken. The load-conditioned models predict each health sensor from the operating context (engine load, throttle, air flow, manifold pressure, intake and ambient temperature, speed), score only what that cannot explain, and only over engine-running readings."
 }

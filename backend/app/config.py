@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     mqtt_topic_prefix: str = "fleet"
     chroma_path: str = "./data/chroma"
 
+    # CAPA search: TF-IDF always, plus sentence embeddings when the model can be
+    # loaded (first use downloads it, about 90 MB, into the Hugging Face cache).
+    capa_semantic_search: bool = True
+    capa_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+
     # demo controls
     demo_mode: bool = True
     sim_speed: int = 43200
