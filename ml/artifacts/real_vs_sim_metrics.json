@@ -1,0 +1,294 @@
+{
+  "what": "Real driving signals beside the simulator's healthy signals; a report only, nothing is changed",
+  "sources": {
+    "carOBD": {
+      "repo": "https://github.com/eron93br/carOBD",
+      "commit": "bf09e1c00f8443212fdbf4b09e8b2a468badd775",
+      "drives": 129,
+      "running_seconds": 149433,
+      "vehicles": "1 (2014 Toyota Etios)"
+    },
+    "VED": {
+      "repo": "https://github.com/gsoh/VED",
+      "commit": "6baa4963782d515a67d32a5490bd5d11f5d9bf0d",
+      "licence": "Apache-2.0",
+      "weeks": 54,
+      "running_seconds": 9633990,
+      "trips": 18910,
+      "cars": 264,
+      "note": "petrol (ICE) cars only; every 10th second kept for the quantiles"
+    },
+    "simulator": {
+      "vehicles_yaml_seed": 42,
+      "ticks_per_cycle": 20000,
+      "cycles": [
+        "highway_taxi",
+        "city_commute",
+        "urban_delivery",
+        "weekend_leisure",
+        "mixed_fleet"
+      ],
+      "running_seconds": 46174
+    }
+  },
+  "carOBD_vs_simulator": {
+    "engine_rpm": {
+      "unit": "rpm",
+      "real": {
+        "p05": 650.0,
+        "p50": 1069.5,
+        "p95": 2046.75
+      },
+      "sim": {
+        "p05": 670.03,
+        "p50": 2013.25,
+        "p95": 2755.96
+      },
+      "sim_nominal": [
+        700,
+        3200
+      ],
+      "real_share_inside_sim_nominal": 0.85,
+      "real_rows": 149433
+    },
+    "speed": {
+      "unit": "kmph",
+      "real": {
+        "p05": 0.0,
+        "p50": 20.0,
+        "p95": 60.0
+      },
+      "sim": {
+        "p05": 0.0,
+        "p50": 30.4,
+        "p95": 88.7
+      },
+      "sim_nominal": [
+        0,
+        90
+      ],
+      "real_share_inside_sim_nominal": 0.991,
+      "real_rows": 149433
+    },
+    "throttle_position": {
+      "unit": "pct",
+      "real": {
+        "p05": 15.69,
+        "p50": 18.82,
+        "p95": 24.71
+      },
+      "sim": {
+        "p05": 21.47,
+        "p50": 34.69,
+        "p95": 41.71
+      },
+      "sim_nominal": [
+        8,
+        45
+      ],
+      "real_share_inside_sim_nominal": 0.997,
+      "real_rows": 149433
+    },
+    "engine_load": {
+      "unit": "pct",
+      "real": {
+        "p05": 20.78,
+        "p50": 30.2,
+        "p95": 67.45
+      },
+      "sim": {
+        "p05": 31.39,
+        "p50": 44.46,
+        "p95": 53.62
+      },
+      "sim_nominal": [
+        20,
+        55
+      ],
+      "real_share_inside_sim_nominal": 0.884,
+      "real_rows": 149433
+    },
+    "coolant_temp": {
+      "unit": "C",
+      "real": {
+        "p05": 55.0,
+        "p50": 87.0,
+        "p95": 90.0
+      },
+      "sim": {
+        "p05": 87.93,
+        "p50": 92.61,
+        "p95": 94.02
+      },
+      "sim_nominal": [
+        82,
+        96
+      ],
+      "real_share_inside_sim_nominal": 0.83,
+      "real_rows": 149433
+    },
+    "intake_manifold_pressure": {
+      "unit": "kPa",
+      "real": {
+        "p05": 21.0,
+        "p50": 31.0,
+        "p95": 68.0
+      },
+      "sim": {
+        "p05": 42.34,
+        "p50": 52.52,
+        "p95": 56.09
+      },
+      "sim_nominal": [
+        30,
+        60
+      ],
+      "real_share_inside_sim_nominal": 0.455,
+      "real_rows": 149433
+    },
+    "intake_air_temp": {
+      "unit": "C",
+      "real": {
+        "p05": 31.0,
+        "p50": 45.0,
+        "p95": 60.0
+      },
+      "sim": {
+        "p05": 31.59,
+        "p50": 39.51,
+        "p95": 40.7
+      },
+      "sim_nominal": [
+        20,
+        45
+      ],
+      "real_share_inside_sim_nominal": 0.512,
+      "real_rows": 149433
+    },
+    "battery_voltage": {
+      "unit": "V",
+      "real": {
+        "p05": 13.46,
+        "p50": 13.73,
+        "p95": 14.14
+      },
+      "sim": {
+        "p05": 13.91,
+        "p50": 14.19,
+        "p95": 14.31
+      },
+      "sim_nominal": [
+        13.6,
+        14.4
+      ],
+      "real_share_inside_sim_nominal": 0.797,
+      "real_rows": 149433
+    }
+  },
+  "VED_vs_simulator": {
+    "engine_rpm": {
+      "unit": "rpm",
+      "real": {
+        "p05": 633.0,
+        "p50": 1296.0,
+        "p95": 2343.0
+      },
+      "sim": {
+        "p05": 670.03,
+        "p50": 2013.25,
+        "p95": 2755.96
+      },
+      "sim_nominal": [
+        700,
+        3200
+      ],
+      "real_share_inside_sim_nominal": 0.858,
+      "real_rows": 971992
+    },
+    "speed": {
+      "unit": "kmph",
+      "real": {
+        "p05": 0.0,
+        "p50": 37.0,
+        "p95": 82.0
+      },
+      "sim": {
+        "p05": 0.0,
+        "p50": 30.4,
+        "p95": 88.7
+      },
+      "sim_nominal": [
+        0,
+        90
+      ],
+      "real_share_inside_sim_nominal": 0.959,
+      "real_rows": 971992
+    },
+    "maf_rate": {
+      "unit": "g/s",
+      "real": {
+        "p05": 2.58,
+        "p50": 5.77,
+        "p95": 32.09
+      },
+      "sim": {
+        "p05": 11.87,
+        "p50": 19.41,
+        "p95": 22.25
+      },
+      "sim_nominal": [
+        3,
+        25
+      ],
+      "real_share_inside_sim_nominal": 0.782,
+      "real_rows": 746168
+    },
+    "ambient_temp": {
+      "unit": "C",
+      "real": {
+        "p05": -5.0,
+        "p50": 15.0,
+        "p95": 33.0
+      },
+      "sim": {
+        "p05": 30.79,
+        "p50": 36.8,
+        "p95": 37.75
+      },
+      "sim_nominal": [
+        22,
+        41
+      ],
+      "real_share_inside_sim_nominal": 0.339,
+      "real_rows": 368005
+    }
+  },
+  "structure": {
+    "correlation_real_carOBD": {
+      "speed vs engine_rpm": 0.888,
+      "speed vs engine_load": 0.18,
+      "engine_rpm vs throttle_position": 0.574
+    },
+    "correlation_real_VED": {
+      "speed vs engine_rpm": 0.692,
+      "speed vs maf_rate": 0.448,
+      "engine_rpm vs maf_rate": 0.729
+    },
+    "correlation_simulator": {
+      "speed vs engine_rpm": 0.674,
+      "speed vs engine_load": 0.165,
+      "engine_rpm vs throttle_position": 0.378,
+      "speed vs maf_rate": 0.192,
+      "engine_rpm vs maf_rate": 0.4
+    },
+    "carOBD_running_seconds_with_coolant_below_70C": 0.103,
+    "simulator_running_seconds_with_coolant_below_70C": 0.0
+  },
+  "not_in_real_logs": [
+    "lub_oil_pressure",
+    "lub_oil_temp",
+    "fuel_pressure",
+    "tyre_pressure",
+    "brake_fluid_pct"
+  ]
+}

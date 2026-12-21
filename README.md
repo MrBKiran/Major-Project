@@ -12,7 +12,8 @@ UEBA security layer.
 
 > Run it: [`docs/running.md`](docs/running.md) · How the apps were built and tested:
 > [`docs/app-completion.tdd.md`](docs/app-completion.tdd.md) · Design system:
-> [`docs/design-system.md`](docs/design-system.md) · Sign-in: [`docs/authentication.md`](docs/authentication.md)
+> [`docs/design-system.md`](docs/design-system.md) · Sign-in: [`docs/authentication.md`](docs/authentication.md) ·
+> Real driving data: [`docs/real-driving.md`](docs/real-driving.md)
 
 ---
 
@@ -35,6 +36,7 @@ UEBA security layer.
 | Model training | ✅ `python ml/train/train_all.py` — the trained models are not in git; this rebuilds all of them and leaves the committed metrics untouched |
 | ML M3 — demand forecaster | ✅ SARIMAX(1,1,1)(1,1,1,7) + bottom-up predicted-failure load; overload flags + same-city redistribution |
 | ML M4 — vehicle anomaly | ✅ predicts each sensor from engine load and speed, and flags what load cannot explain: **99.5%** of early-wear vehicles caught at 0.9% false alarms, where the original IsolationForest caught 2.8%. An LSTM version is in the comparison: `ml/artifacts/m4_metrics.json` |
+| Real driving data | ✅ public real OBD-II drives (carOBD: one Toyota Etios; VED: 264 US petrol cars) replayed through the live telemetry feed, and compared with the simulator signal by signal. M4 trained on the simulator flags **100%** of the real Etios's healthy windows; calibrated on that car it flags 2.9% of drives it never saw. No log has a real failure, so M1/M2 stay simulator-trained — **[docs/real-driving.md](docs/real-driving.md)** |
 | LangGraph Master + Data Analysis + Diagnosis | ✅ `backend/app/graph/` |
 | Customer Engagement + Scheduling agents | ✅ persuasion policy in `config/strategies.yaml`; objection handling re-ranks slots and books for real |
 | Feedback agent | ✅ own run + declared plan (G3-authorized); CSAT + write-back closes the loop |
@@ -216,7 +218,7 @@ ml/                          notebooks, training scripts, model metrics (train_a
 frontend/                    web app: landing site, owner app, staff screens, In-Car Console
 mobile/                      phone app (Expo)
 packages/tokens, packages/core  design tokens and shared logic used by both apps
-docs/                        running guide, build notes, design system, authentication
+docs/                        running guide, build notes, design system, authentication, real driving data
 ```
 
 ## Design rules
