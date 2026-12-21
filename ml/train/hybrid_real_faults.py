@@ -49,10 +49,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "simulator"))
 sys.path.insert(0, str(HERE))
 
 import generate_dataset as gd  # noqa: E402
+from app.ml.obd_features import FEATURES, SIGNALS, WINDOW_S, features  # noqa: E402
 import real_logs as rl  # noqa: E402
 from common import ARTIFACTS, save_json  # noqa: E402
 from replay import VehicleSim, _curve  # noqa: E402
@@ -61,7 +63,6 @@ CAROBD = ROOT / "data" / "raw" / "carobd"
 OUT_DATA = ROOT / "data" / "hybrid" / "carobd_hybrid_windows.csv"
 
 SEED = 42
-WINDOW_S = 300                 # five minutes of the engine running, one reading a second
 TRAIN_STRIDE_S = 150           # training windows overlap by half; test windows do not
 TEST_STRIDE_S = 300
 TRAIN_VARIANTS_PER_FAULT = 2   # per training window: the window as recorded, plus 2 wear levels per fault
@@ -70,9 +71,6 @@ LATE = (0.5, 0.97)
 ALARM_BUDGET = 0.05            # share of healthy windows each model may alarm on, set on its training drives
 SIM_TEST_WINDOWS = 150         # simulated test windows, to show how the simulator-only model does at home
 
-# What carOBD records, in the app's names. These are the only signals any window has.
-SIGNALS = ["engine_rpm", "coolant_temp", "battery_voltage", "engine_load", "throttle_position",
-           "intake_manifold_pressure", "intake_air_temp", "speed"]
 # The steps an OBD-II reader reports in (checked against carOBD: RPM in quarters, whole degrees,
 # millivolts, whole km/h and kPa). A changed reading is rounded back onto its step, so a 0.4 °C
 # drift stays invisible to a sensor that reads whole degrees, as it would on a real car.
@@ -158,29 +156,6 @@ def windows(drive: pd.DataFrame, stride_s: int, length_s: int = WINDOW_S) -> lis
         for start in range(0, len(part) - length_s + 1, stride_s):
             out.append(part.iloc[start:start + length_s].reset_index(drop=True))
     return out
-
-
-def features(w: pd.DataFrame) -> dict:
-    """What a classifier sees of a window: levels, spread and a few fault-shaped summaries."""
-    f = {}
-    for s in SIGNALS:
-        v = w[s].to_numpy(dtype=float)
-        f[f"{s}_mean"] = float(np.mean(v))
-        f[f"{s}_std"] = float(np.std(v))
-        f[f"{s}_p10"] = float(np.quantile(v, 0.1))
-        f[f"{s}_p90"] = float(np.quantile(v, 0.9))
-    rpm = w["engine_rpm"].to_numpy(dtype=float)
-    idle = w["speed"].to_numpy(dtype=float) < 1
-    f["rpm_jitter"] = float(np.std(np.diff(rpm)))
-    f["idle_rpm_std"] = float(np.std(rpm[idle])) if idle.sum() >= 20 else float("nan")
-    coolant = w["coolant_temp"].to_numpy(dtype=float)
-    f["coolant_max"] = float(np.max(coolant))
-    f["coolant_slope_per_min"] = float(np.polyfit(np.arange(len(coolant)) / 60.0, coolant, 1)[0])
-    f["cold_share"] = float(np.mean(coolant < 70))
-    return f
-
-
-FEATURES = list(features(pd.DataFrame({s: np.zeros(WINDOW_S) for s in SIGNALS})).keys())
 
 
 def wear_levels(rng: np.random.Generator, split: str) -> list[tuple[str, float]]:
