@@ -95,12 +95,41 @@ What a replayed row contains:
 
 **Where it shows up.** Rows are stored under the ID given with `--vin` (default
 `REAL-CAROBD-01`, at most 17 letters, digits, `-` or `_`). The dashboard's fleet list reads the
-`vehicles` table, so a new ID is stored but not listed. To watch a real drive on the dashboard,
-replay it under one of the demo cars' IDs with the simulator stopped, for example
-`--vin MH12AB1001`. The dashboard then shows the real drive as that demo car, and it does not
-display the `source` label, so say so if you present it. The replay was tested with a stand-in
-for the MQTT connection and against the backend's own ingest code; it was not run against a
-real broker and dashboard.
+`vehicles` table, so register the car once before replaying it:
+
+```
+cd backend
+python -m app.db.real_cars                  # REAL-CAROBD-01, a Toyota Etios
+python -m app.db.real_cars --source ved     # REAL-VED-01
+python -m app.db.real_cars --remove         # take REAL-CAROBD-01 off again
+```
+
+This adds the vehicle and a placeholder owner, "Public dataset (no owner)", with no phone,
+no email and no consent to calls or notifications. The owner's preferred centre (default
+`SC-PUN-01`, `--centre` to change it) decides which dealer group sees the car: Western Auto
+staff by default, plus the platform admin. OEM users don't see it; Toyota isn't one of the
+demo's brands. It has no build batch, so root-cause clusters skip it. Registering again is
+harmless, and the command refuses to take over an existing vehicle's ID.
+
+Then replay a drive, log in as `admin@autosaarthi.io` or `advisor@westernauto.example`, open
+the car and press **Run agent analysis**:
+
+```
+python simulator\replay_real.py --source carobd --file live4 --speedup 10
+```
+
+The fleet list marks the car **Real drive**. Its panel names the dataset, says brake pads and
+the oil pump aren't checked, and shows no odometer, because the logs have none. Run with the
+OBD-only models trained (section 5), the agents rate it with M1-OBD and M2-OBD.
+
+**Checked end to end on 21 December 2026**, with TimescaleDB, Mosquitto, the ingest service
+and the API running locally:
+- `live4` (1,564 logged seconds) replayed at `--speedup 100`; all 1,564 rows were stored.
+- The admin and the Western Auto advisor saw the car; the Mahindra quality engineer and the
+  Southern Motors advisor didn't, and got a 404 on its page.
+- The advisor's agent run finished with M1-OBD rating it Excellent and no part flagged.
+
+The page itself was checked with the web tests, not in a browser.
 
 ## 2. How real driving compares with the simulator
 
