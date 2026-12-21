@@ -127,7 +127,7 @@ Open `.env` in any editor and check these lines. Everything else can stay as it 
 | `DEMO_MODE=` | `1` | The AI answers from saved examples, so it works with **no API keys and no internet**. |
 | `ENVIRONMENT=` | `development` | Makes demo accounts and development shortcuts available. |
 | `SMS_PROVIDER=` | `console` | Phone sign-in codes are printed in the backend window instead of sent as text messages. |
-| `PUSH_PROVIDER=` | `console` | Same idea for app notifications. |
+| `PUSH_PROVIDER=` | `console` | Same idea for app notifications. Real pushes: [notifications.md](notifications.md). |
 
 Optional: `GROQ_API_KEY` (free from console.groq.com) turns on the real AI model and voice. Leave it
 empty to stay in demo mode. Never share this file or commit it; it is already ignored by git.

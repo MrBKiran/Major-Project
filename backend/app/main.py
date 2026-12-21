@@ -40,6 +40,7 @@ from app.api_car import router as car_router
 from app.api_devices import router as devices_router
 from app.api_service import router as service_router
 from app.api_assistant import router as assistant_router
+from app import notifications
 from app.api_me import router as me_router
 from app.config import settings
 from app.events import bus
@@ -61,9 +62,11 @@ async def lifespan(app: FastAPI):
     guard.install()                       # bind UEBA into the tool registry
     engine.reload()
     await jobs.start()
+    reminders = asyncio.create_task(notifications.reminder_loop(), name="service-reminders")
     await bus.emit({"type": "system", "msg": "AutoSaarthi online",
                     "tools": len(list_tools()), "agents": len(engine.agents)})
     yield
+    reminders.cancel()
     await jobs.stop()
 
 

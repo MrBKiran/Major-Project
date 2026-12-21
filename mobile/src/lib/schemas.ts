@@ -108,5 +108,21 @@ export const MyCarsSchema = z.object({
   }).passthrough()),
 });
 
+export const InboxSchema = z.object({
+  unread: z.number(),
+  notifications: z.array(z.object({
+    id: z.number(),
+    kind: z.string(),
+    title: z.string(),
+    body: z.string(),
+    vin: z.string().nullable(),
+    deeplink: z.string().nullable(),
+    created_at: z.string(),
+    read: z.boolean(),
+  })),
+});
+
 export type Profile = z.infer<typeof ProfileSchema>;
 export type MyCar = z.infer<typeof MyCarsSchema>['cars'][number];
+export type Inbox = z.infer<typeof InboxSchema>;
+export type InboxItem = Inbox['notifications'][number];

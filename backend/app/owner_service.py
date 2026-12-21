@@ -16,6 +16,7 @@ from app.db.scheduling import (
     ACTIVE_STATUSES, _to_ist, cancel_upcoming, confirm_appointment, get_open_slots, hold_slot,
     reschedule_appointment,
 )
+from app import notifications
 from app.db.session import engine
 from app.llm.persuasion import component_economics
 
@@ -93,19 +94,30 @@ def book(vin: str, center_id: str, slot_start: str) -> dict:
     confirmed = confirm_appointment(vin, center_id, slot_start, created_by_agent=BOOKED_BY)
     if not confirmed.get("booked"):
         raise HTTPException(409, {"error": confirmed.get("error") or "the booking did not go through"})
-    return {"booking": booking_for(vin)}
+    booking = booking_for(vin)
+    if booking:
+        notifications.booking_confirmed(vin, booking)
+    return {"booking": booking}
 
 
 def reschedule(vin: str, center_id: str, slot_start: str) -> dict:
     _same_city(vin, center_id)
+    before = booking_for(vin)
     moved = reschedule_appointment(vin, center_id, slot_start, created_by=BOOKED_BY)
     if not moved.get("moved"):
         raise HTTPException(409, {"error": moved.get("error"), "booking": moved.get("existing")})
-    return {"booking": booking_for(vin)}
+    booking = booking_for(vin)
+    # Moving to the slot it already has changes nothing, so says nothing.
+    if booking and (before or {}).get("appointment_id") != booking["appointment_id"]:
+        notifications.booking_moved(vin, booking)
+    return {"booking": booking}
 
 
 def cancel(vin: str) -> dict:
+    before = booking_for(vin)
     result = cancel_upcoming(vin)
     if not result.get("cancelled"):
         raise HTTPException(404, result.get("error") or "no upcoming booking")
+    if before and before.get("status") == "booked":       # a hold was never a booking to tell them about
+        notifications.booking_cancelled(vin, before)
     return {"cancelled": True}
