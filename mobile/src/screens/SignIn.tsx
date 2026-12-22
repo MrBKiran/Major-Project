@@ -11,6 +11,7 @@ import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { Rise, RoadStrip } from '@/components/fx';
 import { Button, Field, Meta, Notice, Screen, Txt } from '@/components/ui';
 import { ApiError } from '@/lib/api';
+import { IN_EXPO_GO } from '@/lib/expo-go';
 import { googleCredential } from '@/lib/google';
 import { useSession } from '@/lib/session';
 import { space, useTheme } from '@/theme';
@@ -168,7 +169,8 @@ export default function SignIn() {
           {problem && <Notice>{problem}</Notice>}
         </View>
 
-        {!mfaToken && googleId && (
+        {/* Expo Go has no Google sign-in module, so the button could only fail there. */}
+        {!mfaToken && !IN_EXPO_GO && googleId && (
           <View style={{ gap: space[3] }}>
             <Txt tone="subtle" style={{ textAlign: 'center' }}>or</Txt>
             <Button kind="ghost" onPress={submitGoogle} busy={busy}>Continue with Google</Button>

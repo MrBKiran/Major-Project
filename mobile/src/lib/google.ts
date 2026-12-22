@@ -11,14 +11,17 @@
  * test can stand in for it.
  */
 
-import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
-
 import { ApiError } from '@/lib/api';
 
 let configured: string | null = null;
 
 /** The ID token for the account the owner picks, or null if they backed out. */
 export async function googleCredential(webClientId: string): Promise<string | null> {
+  // Loaded on use, not at the top: Expo Go does not carry this native module, and
+  // loading it there throws before the sign-in screen can open.
+  const { GoogleSignin, isErrorWithCode, statusCodes } =
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('@react-native-google-signin/google-signin') as typeof import('@react-native-google-signin/google-signin');
   if (configured !== webClientId) {
     GoogleSignin.configure({ webClientId });
     configured = webClientId;

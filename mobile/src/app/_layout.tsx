@@ -13,7 +13,6 @@ import {
 } from '@expo-google-fonts/space-grotesk';
 import { OWNER } from '@autosaarthi/core';
 import { useFonts } from 'expo-font';
-import * as Notifications from 'expo-notifications';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -23,6 +22,7 @@ import { Platform, View } from 'react-native';
 import OwnersOnly from '@/components/OwnersOnly';
 import { Button, Screen, Txt } from '@/components/ui';
 import { GarageProvider } from '@/lib/garage';
+import { Notifications } from '@/lib/notifications';
 import { devicePush, registerForPush, routeForNotification, type PushResult } from '@/lib/push';
 import { PushStatusContext } from '@/lib/push-status';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -32,7 +32,7 @@ SplashScreen.preventAutoHideAsync();
 
 const native = Platform.OS !== 'web';
 
-if (native) {
+if (native && Notifications) {
   // While the app is open, still show the banner: an alert about the car the
   // owner is looking at is not a reason to stay silent.
   Notifications.setNotificationHandler({
@@ -56,14 +56,14 @@ export default function RootLayout() {
 }
 
 /** A tapped notification opens one of the app's own screens (src/lib/push.ts). */
-const useNotificationTaps = native
+const useNotificationTaps = native && Notifications
   ? (enabled: boolean) => {
       const router = useRouter();
-      const response = Notifications.useLastNotificationResponse();
+      const response = Notifications!.useLastNotificationResponse();
       useEffect(() => {
-        if (!enabled || !response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+        if (!enabled || !response || response.actionIdentifier !== Notifications!.DEFAULT_ACTION_IDENTIFIER) return;
         router.push(routeForNotification(response.notification.request.content.data) as never);
-        Notifications.clearLastNotificationResponseAsync();
+        Notifications!.clearLastNotificationResponseAsync();
       }, [enabled, response, router]);
     }
   : () => {};
