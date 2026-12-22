@@ -191,21 +191,40 @@ def forget_all_for_user(conn: Connection, user_id: str) -> None:
 def notify_customer(customer_id: str | None, title: str, body: str,
                     data: dict | None = None) -> dict:
     """What notify.push does. Reports, never raises: a push-service outage must
-    not crash the agent run that wanted to send."""
+    not crash the agent run that wanted to send.
+
+    The message also goes in the owner's in-app inbox (app/notifications.py),
+    whatever their push consent, unless the caller already put it there
+    (`data["inbox"] is False`). With `data["dedupe_key"]`, a message already sent
+    under that key is neither recorded nor pushed again.
+    """
+    from app import notifications
+
+    data = dict(data or {})
+    to_inbox = data.pop("inbox", True)
+    dedupe_key = data.pop("dedupe_key", None)
     if not customer_id:
         return {"sent": False, "reason": "no customer", "devices": 0}
-    with engine.connect() as c:
+    with engine.begin() as c:
         customer = c.execute(text("SELECT user_id, consent_push FROM customers WHERE id = :c"),
                              {"c": customer_id}).first()
         if customer is None:
             return {"sent": False, "reason": "no customer", "devices": 0}
+        if to_inbox and customer.user_id:
+            nid = notifications.record(c, customer.user_id, data.get("kind") or "message", title, body,
+                                       vin=data.get("vin"), deeplink=data.get("deeplink"),
+                                       dedupe_key=dedupe_key)
+            if nid is None:
+                return {"sent": False, "reason": "already sent", "devices": 0}
+            data["notification_id"] = nid
         if not customer.consent_push:
             return {"sent": False, "reason": "no consent", "devices": 0}
         tokens = [d.token for d in devices_for(c, customer.user_id)] if customer.user_id else []
     if not tokens:
         return {"sent": False, "reason": "no device", "devices": 0}
 
-    messages = [PushMessage(to=t, title=title, body=body, data=data or {}) for t in tokens]
+    data = {k: v for k, v in data.items() if v is not None}
+    messages = [PushMessage(to=t, title=title, body=body, data=data) for t in tokens]
     try:
         gone = get_push_sender().send(messages)
     except (PushDeliveryError, PushConfigurationError) as exc:

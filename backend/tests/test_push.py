@@ -203,7 +203,10 @@ def test_notify_push_reaches_the_owners_phone(client, owner, sender):
     [message] = sender.sent
     assert message.to == TOKEN and message.title == "Appointment confirmed"
     assert message.body == "Tue 09:30"
-    assert message.data == {"deeplink": "autosaarthi://appointments"}
+    # The push carries the id of its copy in the owner's inbox (app/notifications.py).
+    assert message.data == {"deeplink": "autosaarthi://appointments",
+                            "notification_id": message.data["notification_id"]}
+    assert isinstance(message.data["notification_id"], int)
 
 
 def test_notify_push_respects_a_refusal_of_notifications(client, owner, sender):

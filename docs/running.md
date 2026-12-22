@@ -82,6 +82,19 @@ cd Major-Project
 
 If you already have the folder (for example `C:\Major Project`), just `cd` into it.
 
+**The quick way:** with Python, Node and Docker Desktop installed and Docker running, one command
+does 3.2 to 3.7 for you, and can be run again at any time (after a `git pull`, say) to bring
+everything up to date:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+It makes `.env` with generated secrets, starts the database, adds the demo data if the database is
+empty (or adds new tables and fresh service slots if it is not), and trains the models if they are
+missing. At the end it lists the keys only you can add (Groq, Twilio). The sections below are the
+same steps by hand, for when something needs a closer look.
+
 ### 3.2 Install the backend (Python)
 
 ```powershell
@@ -137,7 +150,7 @@ Open `.env` in any editor and check these lines. Everything else can stay as it 
 | `DEMO_MODE=` | `1` | The AI answers from saved examples, so it works with **no API keys and no internet**. |
 | `ENVIRONMENT=` | `development` | Makes demo accounts and development shortcuts available. |
 | `SMS_PROVIDER=` | `console` | Phone sign-in codes are printed in the backend window instead of sent as text messages. |
-| `PUSH_PROVIDER=` | `console` | Same idea for app notifications. |
+| `PUSH_PROVIDER=` | `console` | Same idea for app notifications. Real pushes: [notifications.md](notifications.md). |
 
 Optional: `GROQ_API_KEY` (free from console.groq.com) turns on the real AI model and voice. Leave it
 empty to stay in demo mode. Never share this file or commit it; it is already ignored by git.

@@ -1,0 +1,204 @@
+{
+  "what": "OBD-only M1/M2, trained on hybrid real+simulated-fault windows plus simulated windows, tested on held-out real Etios drives with simulated faults added",
+  "caveat": "The faults are simulated and all real data is one car (see docs/real-driving.md section 4).",
+  "train_rows": {
+    "hybrid": 3416,
+    "simulated": 3416
+  },
+  "test_rows": 1211,
+  "covers": [
+    "water_pump",
+    "battery",
+    "fuel_injector"
+  ],
+  "not_covered": [
+    "brake_pads",
+    "oil_pump"
+  ],
+  "alarm_budget": 0.05,
+  "m2_obd": {
+    "classifier_at_alarm_budget": {
+      "threshold_p_healthy": 0.0061,
+      "windows": 1211,
+      "balanced_accuracy": 0.751,
+      "healthy_false_alarm": 0.023,
+      "healthy_windows": 173,
+      "by_fault": {
+        "water_pump": {
+          "early": {
+            "windows": 173,
+            "recall": 0.682,
+            "flagged": 0.717
+          },
+          "late": {
+            "windows": 173,
+            "recall": 0.971,
+            "flagged": 0.983
+          }
+        },
+        "battery": {
+          "early": {
+            "windows": 173,
+            "recall": 0.89,
+            "flagged": 0.896
+          },
+          "late": {
+            "windows": 173,
+            "recall": 1.0,
+            "flagged": 1.0
+          }
+        },
+        "fuel_injector": {
+          "early": {
+            "windows": 173,
+            "recall": 0.179,
+            "flagged": 0.191
+          },
+          "late": {
+            "windows": 173,
+            "recall": 0.329,
+            "flagged": 0.341
+          }
+        }
+      },
+      "confusion": {
+        "labels": [
+          "none",
+          "water_pump",
+          "battery",
+          "fuel_injector"
+        ],
+        "rows_true_cols_predicted": [
+          [
+            169,
+            0,
+            0,
+            4
+          ],
+          [
+            52,
+            286,
+            0,
+            8
+          ],
+          [
+            18,
+            0,
+            327,
+            1
+          ],
+          [
+            254,
+            4,
+            0,
+            88
+          ]
+        ]
+      }
+    },
+    "progress_regressor": {
+      "windows": 1038,
+      "mae_progress": 0.1137,
+      "mae_days": 2.85,
+      "mae_days_by_component": {
+        "water_pump": 2.28,
+        "battery": 1.29,
+        "fuel_injector": 4.99
+      }
+    }
+  },
+  "m1_obd": {
+    "served_derived_from_m2_obd": {
+      "windows": 1211,
+      "balanced_accuracy": 0.64,
+      "healthy_rated_excellent": 0.977,
+      "healthy_rated_needs_service_or_worse": 0.023,
+      "worn_rated_needs_service_or_worse": {
+        "water_pump_impeller_wear": 0.931,
+        "battery_sulphation": 0.96,
+        "injector_fouling": 0.312
+      },
+      "confusion": {
+        "labels": [
+          "Excellent",
+          "Good",
+          "Needs Service",
+          "Critical"
+        ],
+        "rows_true_cols_predicted": [
+          [
+            274,
+            42,
+            14,
+            0
+          ],
+          [
+            127,
+            177,
+            58,
+            0
+          ],
+          [
+            74,
+            19,
+            211,
+            21
+          ],
+          [
+            44,
+            1,
+            34,
+            115
+          ]
+        ]
+      }
+    },
+    "separate_classifier_not_served": {
+      "threshold_p_excellent": 0.1359,
+      "windows": 1211,
+      "balanced_accuracy": 0.642,
+      "healthy_rated_excellent": 0.919,
+      "healthy_rated_needs_service_or_worse": 0.064,
+      "worn_rated_needs_service_or_worse": {
+        "water_pump_impeller_wear": 0.948,
+        "battery_sulphation": 0.96,
+        "injector_fouling": 0.329
+      },
+      "confusion": {
+        "labels": [
+          "Excellent",
+          "Good",
+          "Needs Service",
+          "Critical"
+        ],
+        "rows_true_cols_predicted": [
+          [
+            281,
+            28,
+            15,
+            6
+          ],
+          [
+            142,
+            159,
+            53,
+            8
+          ],
+          [
+            67,
+            18,
+            219,
+            21
+          ],
+          [
+            42,
+            5,
+            30,
+            117
+          ]
+        ]
+      }
+    },
+    "separate_agrees_with_m2_on_healthy_or_not": 0.869
+  }
+}

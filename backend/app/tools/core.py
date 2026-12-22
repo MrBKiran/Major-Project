@@ -416,6 +416,11 @@ class PushArgs(BaseModel):
     title: str
     body: str
     deeplink: str | None = None
+    # What it is about, for the owner's inbox (app/notifications.py), and a key
+    # that stops the same message going out twice.
+    kind: Literal["risk", "booking_confirmed", "booking_moved", "booking_cancelled",
+                  "reminder", "message"] | None = None
+    dedupe_key: str | None = Field(default=None, max_length=80)
 
 
 @tool("notify.push", args_model=PushArgs,
@@ -424,7 +429,8 @@ class PushArgs(BaseModel):
 async def push(args: PushArgs, ctx: ToolContext) -> dict:
     from app import push as delivery
 
-    data = {"deeplink": args.deeplink} if args.deeplink else {}
+    data = {"deeplink": args.deeplink, "kind": args.kind, "vin": ctx.vin,
+            "dedupe_key": args.dedupe_key}
     return await asyncio.to_thread(delivery.notify_customer, args.customer_id,
                                    args.title, args.body, data)
 

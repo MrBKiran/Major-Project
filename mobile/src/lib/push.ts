@@ -46,7 +46,7 @@ export async function registerForPush(d: PushDeps): Promise<PushResult> {
 }
 
 /** The app's own screens a notification may open; anything else opens Home. */
-const ROUTES: Record<string, string> = { book: '/book', agent: '/agent', evidence: '/evidence', history: '/history' };
+const ROUTES: Record<string, string> = { book: '/book', agent: '/agent', evidence: '/evidence', history: '/history', inbox: '/inbox' };
 
 export function routeForNotification(data: unknown): string {
   const link = (data as { deeplink?: unknown } | null | undefined)?.deeplink;

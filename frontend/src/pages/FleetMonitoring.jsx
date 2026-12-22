@@ -65,7 +65,7 @@ export default function FleetMonitoring() {
   };
   const needle = query.trim().toLowerCase();
   const shown = vehicles.filter((v) => (band === "all" || bandOf(v) === band)
-    && (!needle || `${v.model} ${v.vin} ${v.city} ${v.component ?? ""}`.toLowerCase().includes(needle)));
+    && (!needle || `${v.model} ${v.vin} ${v.city ?? ""} ${v.component ?? ""}`.toLowerCase().includes(needle)));
 
   if (!vehicles.length) {
     return (
@@ -158,9 +158,12 @@ export default function FleetMonitoring() {
                         onClick={(e) => { e.stopPropagation(); setSelected(v.vin); }}
                         className="block w-full rounded text-left"
                       >
-                        <span className="block font-medium text-fg">{v.model}</span>
+                        <span className="flex items-center gap-2 font-medium text-fg">
+                          {v.model}
+                          {v.replayed && <Badge tone="accent">Real drive</Badge>}
+                        </span>
                         <span className="block font-mono text-caption text-fg-muted">
-                          {v.vin} · {v.city}
+                          {[v.vin, v.city].filter(Boolean).join(" · ")}
                         </span>
                       </button>
                     </td>
@@ -422,7 +425,12 @@ function VehicleDetail({ vin, canTrigger }) {
     <div className="space-y-5">
       <Card
         title={vehicle.model}
-        subtitle={`${vin} · ${vehicle.plant} · batch ${vehicle.batch_id}`}
+        subtitle={[
+          vin,
+          vehicle.replayed ? vehicle.variant : null,
+          vehicle.plant,
+          vehicle.batch_id ? `batch ${vehicle.batch_id}` : null,
+        ].filter(Boolean).join(" · ")}
         right={
           <div className="flex items-center gap-2">
             <button
@@ -448,10 +456,19 @@ function VehicleDetail({ vin, canTrigger }) {
         }
       >
         <StatStrip bare items={[
-          { value: vehicle.odometer != null ? `${vehicle.odometer.toLocaleString("en-IN")} km` : "—", label: "Odometer" },
-          { value: vehicle.city, label: "City" },
+          // A replayed log has no odometer reading; its stored 0 is a placeholder.
+          { value: vehicle.odometer != null && !vehicle.replayed ? `${vehicle.odometer.toLocaleString("en-IN")} km` : "—", label: "Odometer" },
+          { value: vehicle.city ?? "—", label: "City" },
           { value: dtc_codes.length, label: "Active trouble codes", tone: dtc_codes.length ? "warn" : "good" },
         ]} />
+
+        {vehicle.replayed && (
+          <p className="mt-4 rounded-lg border border-border bg-surface-inset/40 px-4 py-3 text-label text-fg-secondary">
+            A real car's recorded drive, replayed from a public dataset. It is read only
+            through an OBD-II port, so brake pads and the oil pump are not checked: they
+            need sensors that port does not give.
+          </p>
+        )}
 
         {runResult && (
           <div className="mt-4 rounded-lg border border-border bg-surface-inset/40 px-4 py-3 text-label">

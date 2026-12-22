@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { formatSlot } from "@autosaarthi/core";
 
@@ -33,9 +33,12 @@ function serve({ detail: d = detail(), service: s = service() } = {}) {
     if (path === `/api/vehicle/${VIN}`) return Promise.resolve(d);
     if (path === SERVICE_PATH) return s instanceof Error ? Promise.reject(s) : Promise.resolve(s);
     if (path === "/api/assistant/thread") return Promise.resolve({ turns: [], pending_action: null });
+    if (path === "/api/me/notifications") return Promise.resolve(inbox);
     return Promise.reject(new Error(`unexpected GET ${path}`));
   });
 }
+
+let inbox = { unread: 0, notifications: [] };
 
 // The agent screen keeps the newest message in view; jsdom does no layout.
 Element.prototype.scrollIntoView = vi.fn();
@@ -377,3 +380,22 @@ describe("an owner with no car yet", () => {
     expect(screen.queryByText(/no vehicle registered/i)).not.toBeInTheDocument();
   });
 });
+
+describe("notifications", () => {
+  it("the dashboard shows how many are unread, and opening one about a part shows the evidence", async () => {
+    inbox = {
+      unread: 1,
+      notifications: [{ id: 7, kind: "risk", title: "Water pump needs attention", body: "Tap to see why.",
+        deeplink: "autosaarthi://evidence", created_at: new Date().toISOString(), read: false }],
+    };
+    api.post.mockImplementation(() => Promise.resolve({ marked: 1 }));
+    alertFor(BATTERY);
+    render(<OwnerApp />);
+    fireEvent.click(await screen.findByRole("button", { name: "Notifications, 1 unread" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Unread: Water pump needs attention" }));
+    await waitFor(() => expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent("Evidence"));
+    expect(api.post).toHaveBeenCalledWith("/api/me/notifications/read", { ids: [7] });
+    inbox = { unread: 0, notifications: [] };
+  });
+});
+

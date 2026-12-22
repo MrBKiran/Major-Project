@@ -115,6 +115,7 @@ function App() {
         <Stack.Screen name="evidence" options={{ headerShown: true, title: OWNER.whyThisPart }} />
         <Stack.Screen name="book" options={{ headerShown: true, title: OWNER.book }} />
         <Stack.Screen name="agent" options={{ headerShown: true, title: 'Assistant' }} />
+        <Stack.Screen name="inbox" options={{ headerShown: true, title: 'Notifications' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
