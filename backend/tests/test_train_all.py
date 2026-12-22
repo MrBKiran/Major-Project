@@ -62,3 +62,35 @@ def test_the_backends_three_required_models_are_in_the_list(train_all):
     for name in ("m1_health_classifier.joblib", "m2_component_classifier.joblib",
                  "m2_progress_regressor.joblib"):
         assert name in train_all.REQUIRED
+
+
+def test_missing_lists_the_untrained_models_and_trains_nothing(train_all, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(train_all, "missing_models", lambda: ["ueba_baseline.joblib"])
+    monkeypatch.setattr(train_all, "run_step", lambda script: pytest.fail(f"ran {script}"))
+    assert train_all.main(["--missing"]) == 0
+    assert capsys.readouterr().out.split() == ["ueba_baseline.joblib"]
+
+
+def test_hybrid_only_trains_that_model_and_keeps_the_committed_metrics(train_all, tmp_path, monkeypatch):
+    metrics = tmp_path / "obd_models_metrics.json"
+    metrics.write_text("committed")
+    ran = []
+
+    def fake_step(script):
+        ran.append(script)
+        metrics.write_text("new")
+
+    monkeypatch.setattr(train_all, "ARTIFACTS", tmp_path)
+    monkeypatch.setattr(train_all, "CAROBD", tmp_path)
+    monkeypatch.setattr(train_all, "run_step", fake_step)
+    assert train_all.main(["--hybrid-only"]) == 0
+    assert ran == ["train_obd_models.py"] and metrics.read_text() == "committed"
+    assert train_all.main(["--hybrid-only", "--update-metrics"]) == 0
+    assert metrics.read_text() == "new"
+
+
+def test_hybrid_only_without_the_download_says_how_to_get_it(train_all, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(train_all, "CAROBD", tmp_path / "carobd")
+    monkeypatch.setattr(train_all, "run_step", lambda script: pytest.fail(f"ran {script}"))
+    assert train_all.main(["--hybrid-only"]) == 1
+    assert "git clone" in capsys.readouterr().err

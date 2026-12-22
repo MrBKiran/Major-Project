@@ -211,11 +211,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.no_mqtt:
         sink = stdout_sink(args.json)
     else:
-        import os
-        from replay import mqtt_sink       # needs paho-mqtt; imported only when publishing
-        sink = mqtt_sink(args.host or os.environ.get("MQTT_HOST", "localhost"),
-                          args.port or int(os.environ.get("MQTT_PORT", "1883")),
-                          args.prefix or os.environ.get("MQTT_TOPIC_PREFIX", "fleet"))
+        from replay import _env, mqtt_sink  # needs paho-mqtt; imported only when publishing
+        # _env also reads the project's .env, so this publishes to the broker ingest listens on.
+        sink = mqtt_sink(args.host or _env("MQTT_HOST", "localhost"),
+                          args.port or int(_env("MQTT_PORT", "1883")),
+                          args.prefix or _env("MQTT_TOPIC_PREFIX", "fleet"))
     print(f"[replay-real] {source}: {len(df)} s of a real drive, published as {vin}, x{args.speedup:g}")
     try:
         sent = run(replay_rows(df, vin=vin, source=source), sink, speedup=args.speedup, ticks=args.ticks)

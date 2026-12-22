@@ -370,11 +370,13 @@ and brake pads and the oil pump are not covered (each answer lists them under `n
 To build the models, after getting carOBD (above):
 
 ```
-python ml\train\train_obd_models.py    # about 5 minutes
+python ml\train\train_all.py --hybrid-only    # 5 to 20 minutes
 ```
 
-`train_all.py` does not run it, because it needs the carOBD download, so CI and a fresh setup
-work without it.
+This keeps the committed `obd_models_metrics.json`; add `--update-metrics` to record new numbers.
+They can differ slightly from one computer to another. `setup.ps1 -HybridModels` does the download
+and the training in one go. A plain `train_all.py` or `setup.ps1` leaves this model out, because it
+needs the carOBD download, so CI and a fresh setup work without it.
 
 ## What to say in a report
 

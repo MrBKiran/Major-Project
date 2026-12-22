@@ -12,6 +12,9 @@
       -SkipPhone    do not install the phone app's packages
       -SkipModels   do not train the prediction models (the backend health check
                     then reports them missing)
+      -HybridModels also set up scoring for replayed real cars: downloads the
+                    carOBD drives (about 92 MB, from GitHub) and trains the
+                    model on them (5 to 20 minutes)
 
   It does, in order:
       1. Python packages, in .venv
@@ -22,7 +25,7 @@
          to date (new tables) and given fresh service slots
       6. the prediction models, if they are not trained yet
 #>
-param([switch]$SkipPhone, [switch]$SkipModels)
+param([switch]$SkipPhone, [switch]$SkipModels, [switch]$HybridModels)
 
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -60,7 +63,13 @@ Run $venvPython @('-m', 'pip', 'install', '--quiet', '-r', 'requirements.txt')
 
 Step '2/6 Web app and phone app packages'
 Run 'npm' @('install', '--no-audit', '--no-fund')
-if (-not $SkipPhone) { Run 'npm' @('--prefix', 'mobile', 'install', '--no-audit', '--no-fund') }
+if (-not $SkipPhone) {
+    # From inside mobile, not with "npm --prefix mobile": on Windows that also adds
+    # this whole project to mobile/package.json as a dependency. --no-save keeps
+    # Node 20's npm from rewriting mobile/package-lock.json.
+    Push-Location mobile
+    try { Run 'npm' @('install', '--no-save', '--no-audit', '--no-fund') } finally { Pop-Location }
+}
 
 Step '3/6 Settings file (.env)'
 Run $venvPython @('scripts/setup_env.py')
@@ -102,10 +111,30 @@ try {
 Step '6/6 Prediction models'
 if ($SkipModels) {
     Write-Host 'Skipped (-SkipModels).'
-} elseif (Test-Path 'ml/artifacts/m1_health_classifier.joblib') {
-    Write-Host 'Already trained. (Retrain any time: python ml/train/train_all.py)'
 } else {
-    Run $venvPython @('ml/train/train_all.py')
+    $missing = @(& $venvPython 'ml/train/train_all.py' '--missing')
+    if ($LASTEXITCODE -ne 0) { throw 'Could not check which models are trained.' }
+    if ($missing.Count -eq 0) {
+        Write-Host 'Already trained. (Retrain any time: python ml/train/train_all.py)'
+    } else {
+        Write-Host "Not trained yet: $($missing -join ', ')"
+        Run $venvPython @('ml/train/train_all.py')
+    }
+}
+
+if ($HybridModels) {
+    Step 'Extra: the model for replayed real cars'
+    if (Test-Path 'ml/artifacts/m2_obd_component_classifier.joblib') {
+        Write-Host 'Already trained. (Retrain any time: python ml/train/train_all.py --hybrid-only)'
+    } else {
+        if (-not (Test-Path 'data/raw/carobd')) {
+            Need 'git' 'Install Git from git-scm.com.'
+            Write-Host 'Downloading the carOBD drives (about 92 MB).'
+            Run 'git' @('clone', '--quiet', '--depth', '1', 'https://github.com/eron93br/carOBD', 'data/raw/carobd')
+        }
+        Write-Host 'Training. It prints nothing for several minutes.'
+        Run $venvPython @('ml/train/train_all.py', '--hybrid-only')
+    }
 }
 
 Step 'Done'

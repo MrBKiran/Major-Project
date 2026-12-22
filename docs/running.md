@@ -95,6 +95,10 @@ empty (or adds new tables and fresh service slots if it is not), and trains the 
 missing. At the end it lists the keys only you can add (Groq, Twilio). The sections below are the
 same steps by hand, for when something needs a closer look.
 
+Add `-HybridModels` to also set up scoring for replayed real cars. It downloads the carOBD drives
+(about 92 MB) and trains one more model, which takes 5 to 20 minutes
+(see [real-driving.md](real-driving.md)).
+
 ### 3.2 Install the backend (Python)
 
 ```powershell

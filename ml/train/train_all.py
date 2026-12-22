@@ -3,6 +3,9 @@ Train every model the backend needs, in one command.
 
     python ml/train/train_all.py                  # from the project root
     python ml/train/train_all.py --update-metrics # keep the new metrics and plots too
+    python ml/train/train_all.py --missing        # only list what is not trained yet
+    python ml/train/train_all.py --hybrid-only    # train only the OBD-only model, for replayed
+                                                  # real cars (needs data/raw/carobd)
 
 Why this exists: the trained models (ml/artifacts/*.joblib) are not in git, so a
 fresh checkout has none, and /api/health/ready answers 503 until they exist.
@@ -44,6 +47,11 @@ REQUIRED = [
 ]
 STEPS = ["train_m1_health.py", "train_m2_failure.py", "train_m4_anomaly.py",
          "train_ueba_baseline.py"]
+# Scores cars seen through a plain OBD-II reader. Not in STEPS: it needs the carOBD
+# download (docs/real-driving.md), which a normal setup and CI do without.
+HYBRID_STEP = "train_obd_models.py"
+HYBRID_MODEL = "m2_obd_component_classifier.joblib"
+CAROBD = ROOT / "data" / "raw" / "carobd"
 RECORD_SUFFIXES = (".json", ".png")
 
 
@@ -78,11 +86,34 @@ def run_step(script: str) -> None:
     subprocess.run([sys.executable, str(HERE / script)], cwd=HERE, check=True)
 
 
+def train_hybrid(keep: bool = True) -> int:
+    if not CAROBD.is_dir():
+        print("The carOBD drives are not in data/raw/carobd. Get them first (about 92 MB):\n"
+              "  git clone --depth 1 https://github.com/eron93br/carOBD data/raw/carobd", file=sys.stderr)
+        return 1
+    with keep_records(ARTIFACTS, keep=keep):
+        run_step(HYBRID_STEP)
+    print(f"\nTrained: {HYBRID_MODEL}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--update-metrics", action="store_true",
                     help="keep the new metrics and plots instead of restoring the committed ones")
+    only = ap.add_mutually_exclusive_group()
+    only.add_argument("--missing", action="store_true",
+                      help="list the models that are not trained yet, one per line, and exit")
+    only.add_argument("--hybrid-only", action="store_true",
+                      help="train only the OBD-only model (needs data/raw/carobd)")
     args = ap.parse_args(argv)
+
+    if args.missing:
+        for name in missing_models():
+            print(name)
+        return 0
+    if args.hybrid_only:
+        return train_hybrid(keep=not args.update_metrics)
 
     if not DATASET.exists():
         print(f"{DATASET.relative_to(ROOT)} is missing; generating it first.")
