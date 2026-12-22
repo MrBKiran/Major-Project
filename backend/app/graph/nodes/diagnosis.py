@@ -35,26 +35,39 @@ async def run(state: FleetState) -> FleetState:
     except ToolBlocked as e:
         return {**state, "halted": True, "halt_reason": f"UEBA blocked {AGENT_ID}: {e}"}
 
-    predictions = (prediction.data or {}).get("predictions", [])
+    result = prediction.data or {}
+    predictions = result.get("predictions", [])
+    # No parts listed means "healthy" only if the model actually looked. With no
+    # readings, too little driving, no model or a failed call it says nothing.
+    not_assessed = None
+    if not prediction.ok:
+        not_assessed = prediction.error or "the prediction failed"
+    elif not predictions:
+        not_assessed = result.get("reason") or result.get("error")
+
     evidence = [f"{len(history.data.get('records', []))} prior service record(s) on file"] if history.ok else []
     evidence += [f"{d['code']}: {d['description']}" for d in dtc_hits]
+    if not_assessed:
+        evidence.append(f"Not assessed: {not_assessed}")
 
     diagnosis = {
         "predictions": predictions,
         "top": predictions[0] if predictions else None,
         "evidence": evidence,
+        "not_assessed": not_assessed,
     }
 
     # Persist, so the prediction outlives this run: M3's demand forecast counts
     # these as jobs about to arrive, and the fleet dashboard reads current risk
     # from here rather than re-running inference per page load.
-    # Written unconditionally — an empty list is a meaningful result, and is
-    # what clears a vehicle that is no longer at risk.
-    try:
-        await invoke(AGENT_ID, "predictions.write",
-                      {"vin": state["vin"], "predictions": predictions}, ctx)
-    except ToolBlocked as e:
-        return {**state, "halted": True, "halt_reason": f"UEBA blocked {AGENT_ID}: {e}"}
+    # An empty list from an assessed car is written too: it is what clears a
+    # vehicle that is no longer at risk. An unassessed car keeps its warning.
+    if not not_assessed:
+        try:
+            await invoke(AGENT_ID, "predictions.write",
+                          {"vin": state["vin"], "predictions": predictions}, ctx)
+        except ToolBlocked as e:
+            return {**state, "halted": True, "halt_reason": f"UEBA blocked {AGENT_ID}: {e}"}
 
     return {
         **state,
