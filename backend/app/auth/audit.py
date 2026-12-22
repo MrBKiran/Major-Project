@@ -31,7 +31,8 @@ logger = logging.getLogger("autosaarthi.access")
 
 # Actions worth recording. Reads of aggregate, non-personal data (model
 # metrics, the tool catalogue) are omitted on purpose — logging everything
-# makes the log unreadable and hides the entries that matter.
+# makes the log unreadable and hides the entries that matter. Every action the
+# code records belongs here (tests/test_audit_actions.py checks it).
 AUDITED = {
     "vehicle.read_one", "vehicle.list", "customer_pii.read",
     "appointment.write", "maintenance.write",
@@ -42,7 +43,14 @@ AUDITED = {
     "auth.password_changed", "auth.password_change_failed",
     "auth.mfa_enrolled", "auth.mfa_verified", "auth.mfa_failed", "auth.mfa_disabled",
     "auth.mfa_reset", "auth.mfa_recovery_regenerated",
-    "auth.user_created", "auth.user_updated",
+    "auth.user_created", "auth.user_updated", "auth.token_refreshed",
+    "account.profile_updated", "account.car_added", "account.car_add_refused",
+    "account.car_removed", "account.deleted",
+    "push.device_registered", "push.device_forgotten",
+    # "car.screen" and "service.view" are only recorded when access is refused.
+    "car.screen", "car.book", "car.simulate",
+    "service.view", "service.book", "service.reschedule", "service.cancel",
+    "capa.render_pdf", "assistant.injection_rejected",
 }
 
 
@@ -65,6 +73,7 @@ def record(event: AccessEvent) -> None:
     the request failing.
     """
     if event.action not in AUDITED:
+        logger.warning("access audit: %r is not in AUDITED, so it was not saved", event.action)
         return
     try:
         with engine.begin() as conn:
