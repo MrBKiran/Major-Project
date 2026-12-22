@@ -26,6 +26,9 @@ async def car_screen(vin: str, principal: Principal = Depends(requires("vehicle:
     # Offered only when /simulate would accept it, so no page shows a control
     # the server then refuses.
     result["controls"] = {"drive_state": settings.demo_mode and principal.can("redteam:run")}
+    # Likewise for booking: a caller who may not book is offered no times.
+    if not principal.can("appointment:write"):
+        result["slots"] = []
     return result
 
 
@@ -36,7 +39,7 @@ class BookRequest(BaseModel):
 
 @router.post("/{vin}/book")
 async def car_book(vin: str, req: BookRequest,
-                   principal: Principal = Depends(requires("vehicle:read"))) -> dict:
+                   principal: Principal = Depends(requires("appointment:write"))) -> dict:
     await require_vin(principal, vin, "car.book")
     result = await car.book(vin, req.center_id, req.slot_start)
     record_principal(principal, "car.book", subject=vin, appointment_id=result.get("appointment_id"))

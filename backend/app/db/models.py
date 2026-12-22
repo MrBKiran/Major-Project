@@ -602,12 +602,12 @@ class AgentRun(Base):
 class ChatSession(Base):
     """One owner-facing conversation, resumable across page loads.
 
-    The chat endpoint stays stateless per request — the caller still sends its
-    plan and offered slots back — but the conversation itself has to outlive a
-    closed modal, otherwise reopening the assistant greets the owner from
-    scratch about a problem they already discussed. `run_id` is the same id the
-    UEBA audit chain uses, so a stored conversation and its tool calls can be
-    lined up after the fact without a second correlation key.
+    The conversation has to outlive a closed modal, otherwise reopening the
+    assistant greets the owner from scratch about a problem they already
+    discussed. A reply takes its plan and offered slots from this row, not from
+    the request. `run_id` is the same id the UEBA audit chain uses, so a stored
+    conversation and its tool calls can be lined up after the fact without a
+    second correlation key.
     """
 
     __tablename__ = "chat_sessions"

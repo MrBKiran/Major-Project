@@ -10,10 +10,11 @@ mic round-trip is a drop-in replacement behind the same tool contract" (see
 that tool's docstring) — this endpoint is that drop-in: the owner's typed
 message *is* the utterance, no fixture script involved.
 
-Deliberately stateless server-side: the caller carries `run_id`, `plan`,
-`offered_slots` and `objections_handled` back on every /reply call rather
-than this module keeping a session dict, so a page reload never orphans a
-conversation the client has already forgotten about.
+The conversation lives in the database (db/chat.py), so a page reload never
+orphans it. On /reply the caller names it by `run_id`, which must belong to that
+caller and that car; `plan`, `offered_slots` and `objections_handled` are read
+from the stored session, never from the request — what gets booked is what this
+server offered.
 
 One adaptation from the batch node: MAX_OBJECTION_ROUNDS=2 in
 customer_engagement.py exists so a *scripted* demo run terminates
@@ -47,9 +48,10 @@ from app.auth.scope import can_access_vin
 from app.db import chat as chat_db
 from app.db.session import engine
 from app.graph.master import BOOKING_PLAN_ADDITIONS, INITIAL_PLAN
-from app.graph.nodes.customer_engagement import ACCEPT_PHRASES, _slot_phrasing, booking_push
+from app.graph.nodes.customer_engagement import _slot_phrasing, booking_push
 from app.graph.nodes.scheduling import WEEKEND, rank_slots
 from app.llm.answering import build_answer_facts
+from app.llm.consent import is_agreement
 from app.llm.fixtures import classify_objection
 from app.llm.intent import classify_intent
 from app.llm.persuasion import has_daily_earning, latest_reading
@@ -67,11 +69,6 @@ OPENING_STRATEGIES = ["PERSONALISE", "EVIDENCE", "CONSEQUENCE", "CONTRAST", "LOS
 # Matches the window the Diagnosis Agent uses in its own batch node, so the
 # chat quotes the same evidence a full run would.
 ANSWER_WINDOW_MINUTES = 1440
-
-
-def _sounds_like_accept(text_: str) -> bool:
-    t = (text_ or "").lower()
-    return any(p in t for p in ACCEPT_PHRASES)
 
 
 def _top_prediction(vin: str) -> dict | None:
@@ -228,10 +225,7 @@ class ChatStartRequest(BaseModel):
 class ChatReplyRequest(BaseModel):
     vin: str
     run_id: str
-    plan: list[str]
     message: str
-    offered_slots: list[dict] = []
-    objections_handled: int = 0
 
 
 @router.post("/start")
@@ -306,6 +300,16 @@ async def chat_reply(req: ChatReplyRequest, principal: Principal = Depends(requi
     if not await asyncio.to_thread(can_access_vin, principal, req.vin):
         raise HTTPException(404, f"unknown vin {req.vin}")
 
+    session = await asyncio.to_thread(chat_db.owned_session, req.run_id, req.vin,
+                                      principal.user_id)
+    if not session:
+        raise HTTPException(404, "unknown conversation")
+    if session["status"] != "open":
+        raise HTTPException(409, "this conversation has ended — start a new one")
+    plan = session["plan"]
+    offered = session["offered_slots"]
+    handled = session["objections_handled"]
+
     top = _top_prediction(req.vin)
     if not top:
         raise HTTPException(404, "no active prediction for this vehicle")
@@ -329,15 +333,20 @@ async def chat_reply(req: ChatReplyRequest, principal: Principal = Depends(requi
         # context.
         history = await asyncio.to_thread(chat_db.recent_history, req.run_id)
         intent, intent_source = await classify_intent(req.message, history)
+        unsure = False
 
-        # The classifier is advisory for booking, never authoritative: an
-        # explicit "book it" books even if the model called it a question.
-        if intent != "ACCEPT" and _sounds_like_accept(req.message):
+        # The classifier never decides a booking, in either direction: an explicit
+        # "book it" books even if the model called it a question, and a reply the
+        # rules do not read as a plain yes books nothing even if the model did.
+        if is_agreement(req.message):
             intent = "ACCEPT"
+        elif intent == "ACCEPT":
+            intent = "OBJECTION"
+            unsure = True
 
         if intent == "QUESTION":
             customer = await _fetch_customer(ENGAGEMENT_ID, agent_ctx)
-            facts = await _gather_facts(req.vin, top, customer, req.offered_slots, diag_ctx)
+            facts = await _gather_facts(req.vin, top, customer, offered, diag_ctx)
             r = await invoke(ENGAGEMENT_ID, "llm.answer",
                              {"utterance": req.message, "facts": facts,
                               "history": history}, agent_ctx)
@@ -348,9 +357,9 @@ async def chat_reply(req: ChatReplyRequest, principal: Principal = Depends(requi
                               "grounded_in": len(facts)})
             await _persist(req, intent, intent_source, turns)
             return {
-                "run_id": req.run_id, "plan": req.plan, "turns": turns,
-                "offered_slots": req.offered_slots,
-                "objections_handled": req.objections_handled,
+                "run_id": req.run_id, "plan": plan, "turns": turns,
+                "offered_slots": offered,
+                "objections_handled": handled,
                 "intent": intent, "intent_source": intent_source,
                 "intent_to_book": False, "booking": None, "done": False,
             }
@@ -366,31 +375,31 @@ async def chat_reply(req: ChatReplyRequest, principal: Principal = Depends(requi
                       "source": "policy"}]
             await _persist(req, intent, intent_source, turns, done=True)
             return {
-                "run_id": req.run_id, "plan": req.plan, "turns": turns,
-                "offered_slots": req.offered_slots,
-                "objections_handled": req.objections_handled,
+                "run_id": req.run_id, "plan": plan, "turns": turns,
+                "offered_slots": offered,
+                "objections_handled": handled,
                 "intent": intent, "intent_source": intent_source,
                 "intent_to_book": False, "booking": None, "done": True,
             }
 
         if intent == "ACCEPT":
-            new_plan = [*req.plan, *BOOKING_PLAN_ADDITIONS]
+            new_plan = [*plan, *BOOKING_PLAN_ADDITIONS]
             await invoke(MASTER_ID, "runs.write_plan",
                          {"steps": new_plan, "rationale": f"Owner accepted for {req.vin} — extend the plan to allow booking."},
                          master_ctx)
 
-            if not req.offered_slots:
+            if not offered:
                 turns = [{"role": "agent", "strategy": None, "agent": SCHEDULING_ID,
                           "text": "I don't have an open slot to offer right now — let me have someone from the centre call you."}]
                 no_capacity = {"booked": False, "reason": "no capacity"}
                 await _persist(req, intent, intent_source, turns, plan=new_plan,
                                offered_slots=[], booking=no_capacity, done=True)
                 return {"run_id": req.run_id, "plan": new_plan, "turns": turns,
-                        "offered_slots": [], "objections_handled": req.objections_handled,
+                        "offered_slots": [], "objections_handled": handled,
                         "intent": intent, "intent_source": intent_source,
                         "intent_to_book": True, "booking": no_capacity, "done": True}
 
-            best = req.offered_slots[0]
+            best = offered[0]
             customer = await _fetch_customer(ENGAGEMENT_ID, agent_ctx)
             held = await invoke(SCHEDULING_ID, "scheduler.hold", {
                 "center_id": best["center_id"], "slot_start": best["slot_start"], "vin": req.vin,
@@ -432,13 +441,30 @@ async def chat_reply(req: ChatReplyRequest, principal: Principal = Depends(requi
             await _persist(req, intent, intent_source, turns, plan=new_plan,
                            booking=booking, done=True)
             return {"run_id": req.run_id, "plan": new_plan, "turns": turns,
-                    "offered_slots": req.offered_slots, "objections_handled": req.objections_handled,
+                    "offered_slots": offered, "objections_handled": handled,
                     "intent": intent, "intent_source": intent_source,
                     "intent_to_book": True, "booking": booking, "done": True}
 
+        # The model heard a yes that the rules did not: ask, do not assume.
+        if unsure:
+            words = _slot_phrasing(offered)
+            slot = (f" {words['slot_day']} {words['slot_time']} at {words['center_name']}"
+                    if words else " a service visit")
+            turns = [{"role": "agent", "strategy": "CONFIRM", "agent": ENGAGEMENT_ID,
+                      "text": f"Just to be sure — shall I book{slot}? Reply yes to confirm.",
+                      "source": "policy"}]
+            await _persist(req, intent, intent_source, turns)
+            return {
+                "run_id": req.run_id, "plan": plan, "turns": turns,
+                "offered_slots": offered,
+                "objections_handled": handled,
+                "intent": intent, "intent_source": intent_source,
+                "intent_to_book": False, "booking": None, "done": False,
+            }
+
         # Objection path — real keyword classification, not a canned reply.
         counter, constraint = classify_objection(req.message)
-        offered_slots = req.offered_slots
+        offered_slots = offered
         if constraint == "weekend_only":
             # Re-rank against the full capacity window, not just the 3 slots
             # already shown — those 3 were picked before this constraint was
@@ -459,12 +485,12 @@ async def chat_reply(req: ChatReplyRequest, principal: Principal = Depends(requi
     except ToolBlocked as e:
         raise HTTPException(403, f"UEBA blocked this conversation: {e}")
 
-    objections = req.objections_handled + 1
+    objections = handled + 1
     await _persist(req, intent, intent_source, turns,
                    offered_slots=offered_slots, objections_handled=objections)
 
     return {
-        "run_id": req.run_id, "plan": req.plan, "turns": turns,
+        "run_id": req.run_id, "plan": plan, "turns": turns,
         "offered_slots": offered_slots, "objections_handled": objections,
         "intent": intent, "intent_source": intent_source,
         "intent_to_book": False, "booking": None, "done": False,

@@ -289,3 +289,46 @@ def test_the_demo_control_is_off_outside_demo_mode(client, admin, monkeypatch):
     monkeypatch.setattr(settings, "demo_mode", False)
     r = client.post(f"/api/car/{VIN}/simulate", headers=bearer(admin), json={"drive_state": "PARKED"})
     assert r.status_code == 404
+
+
+# ── who may book ────────────────────────────────────────────────────────────
+
+@pytest.fixture
+def analyst(client):
+    """Sees every car (platform scope) but may not write appointments."""
+    user = make_user(memberships=(("ORG-PLATFORM", "security_analyst"),))
+    return token_for(client, user["email"])
+
+
+@pytest.fixture
+def owner(client):
+    """A vehicle owner who owns VIN, for the length of one test."""
+    user = make_user()
+    link = text("UPDATE customers SET user_id = :u WHERE id = "
+                "(SELECT owner_id FROM vehicles WHERE vin = :v)")
+    with engine.begin() as c:
+        before = c.execute(text("SELECT cu.user_id FROM customers cu JOIN vehicles v "
+                                "ON v.owner_id = cu.id WHERE v.vin = :v"), {"v": VIN}).scalar()
+        c.execute(link, {"u": user["id"], "v": VIN})
+    yield token_for(client, user["email"])
+    with engine.begin() as c:
+        c.execute(link, {"u": before, "v": VIN})
+
+
+def test_a_read_only_role_cannot_book_from_the_car(client, admin, analyst):
+    slot = _offered(client, admin)
+    assert book(client, analyst, slot).status_code == 403
+    assert _bookings() == []
+
+
+def test_a_read_only_role_is_offered_no_slots(client, admin, analyst):
+    _offered(client, admin)
+    s = screen(client, analyst)
+    assert s["alert"] is not None and s["slots"] == []
+
+
+def test_the_owner_can_still_book_their_own_car(client, admin, owner):
+    _offered(client, admin)
+    slot = screen(client, owner)["slots"][0]
+    assert book(client, owner, slot).status_code == 200
+    assert _bookings() == ["booked"]

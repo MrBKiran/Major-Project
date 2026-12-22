@@ -387,13 +387,21 @@ def _cited_capa_ids_for(brands: list[str]) -> set[str]:
 
 @router.get("/runs")
 async def runs(page: Page = Depends(page_params),
-                _p: Principal = Depends(requires("agent:trigger"))) -> dict:
+                principal: Principal = Depends(requires("agent:trigger"))) -> dict:
+    # A run is visible to whoever may see its car. The LEFT JOIN leaves a run
+    # with no car visible to an unrestricted caller only.
+    scope = vin_predicate(principal)
+    sql = text(scope.apply("""
+        SELECT r.run_id, r.vin, r.trigger, r.started_at, r.ended_at, r.outcome
+        FROM agent_runs r
+        LEFT JOIN vehicles v ON v.vin = r.vin
+        WHERE (/*SCOPE*/)
+        ORDER BY r.started_at DESC, r.run_id
+        LIMIT :limit OFFSET :offset
+    """))
     with engine.connect() as conn:
-        rows = [dict(r._mapping) for r in conn.execute(text(
-            "SELECT run_id, vin, trigger, started_at, ended_at, outcome "
-            "FROM agent_runs ORDER BY started_at DESC, run_id "
-            "LIMIT :limit OFFSET :offset"),
-            {"limit": page.limit, "offset": page.offset}).all()]
+        rows = [dict(r._mapping) for r in conn.execute(
+            sql, {**scope.params, "limit": page.limit, "offset": page.offset}).all()]
     return {"runs": rows, "page": page.envelope(rows)}
 
 
