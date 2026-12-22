@@ -235,3 +235,23 @@ def test_publishing_uses_the_simulators_sink_and_the_same_broker_settings(tmp_pa
     rc = rr.main(["--source", "carobd", "--file", "drive3", "--ticks", "1", "--speedup", "1000", "--host", "h2",
                   "--port", "1", "--prefix", "p2", "--data-root", str(root)])
     assert rc == 0 and seen == {"host": "h2", "port": 1, "prefix": "p2"}
+
+
+def test_the_broker_settings_come_from_the_projects_env_file(tmp_path, monkeypatch):
+    # The shell does not have them, only .env does. Reading the shell alone published to
+    # port 1883 while ingest listened on the port in .env.
+    root = build_carobd_root(tmp_path)
+    (tmp_path / ".env").write_text("MQTT_HOST=broker.env\nMQTT_PORT=1885  # not 1883\nMQTT_TOPIC_PREFIX=cars\n")
+    seen = {}
+
+    def fake_mqtt_sink(host, port, prefix):
+        seen.update(host=host, port=port, prefix=prefix)
+        return lambda row: None
+
+    monkeypatch.setattr(replay, "mqtt_sink", fake_mqtt_sink)
+    monkeypatch.setattr(replay, "ROOT", tmp_path)
+    for key in ("MQTT_HOST", "MQTT_PORT", "MQTT_TOPIC_PREFIX"):
+        monkeypatch.delenv(key, raising=False)
+    rc = rr.main(["--source", "carobd", "--file", "drive3", "--ticks", "1", "--speedup", "1000",
+                  "--data-root", str(root)])
+    assert rc == 0 and seen == {"host": "broker.env", "port": 1885, "prefix": "cars"}
