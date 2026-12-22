@@ -36,6 +36,10 @@ export default function FleetMonitoring() {
       .catch((e) => setError(e.message || String(e)));
   }, []);
 
+  // A run changes the car's predictions, so its row, the counts and the failure
+  // horizon are out of date. A failed reload keeps what is on screen.
+  const refreshFleet = () => api.get("/api/fleet", { limit: 100 }).then(setFleet).catch(() => {});
+
   if (error) return <Empty icon="search">Could not load fleet — {error}</Empty>;
   if (!fleet) {
     return (
@@ -196,7 +200,10 @@ export default function FleetMonitoring() {
           </p>
         </Card>
 
-        {selected && <VehicleDetail vin={selected} canTrigger={can("agent:trigger")} />}
+        {/* Keyed by car: a run still going when another car is picked must not land on it. */}
+        {selected && (
+          <VehicleDetail key={selected} vin={selected} canTrigger={can("agent:trigger")} onRan={refreshFleet} />
+        )}
       </div>
 
       {can("prediction:read") && <ModelPerformance />}
@@ -385,7 +392,7 @@ function chartSummary(series) {
   return parts.length ? `${parts.join(" and ")}, over the last 4 hours` : "No readings in this window";
 }
 
-function VehicleDetail({ vin, canTrigger }) {
+function VehicleDetail({ vin, canTrigger, onRan }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [running, setRunning] = useState(false);
@@ -408,6 +415,8 @@ function VehicleDetail({ vin, canTrigger }) {
     try {
       const res = await api.post("/api/runs/trigger", { vin, trigger: "manual", wait: true });
       setRunResult(res);
+      api.get(`/api/vehicle/${vin}`).then(setData).catch(() => {});
+      onRan?.();
     } catch (e) {
       setRunResult({ error: e.message || String(e) });
     } finally {

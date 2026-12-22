@@ -10,7 +10,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../auth/AuthContext.jsx", () => ({ useAuth: () => ({ can: (p) => p === "prediction:read" }) }));
+const perms = vi.hoisted(() => new Set());
+vi.mock("../auth/AuthContext.jsx", () => ({ useAuth: () => ({ can: (p) => perms.has(p) }) }));
 vi.mock("../api.js", () => ({ api: { get: vi.fn(), post: vi.fn() }, ApiError: class extends Error {} }));
 vi.mock("recharts", async (original) => {
   // jsdom has no layout: give the chart a size so it draws.
@@ -48,6 +49,9 @@ const METRICS = {
 };
 
 beforeEach(() => {
+  perms.clear();
+  perms.add("prediction:read");
+  api.post.mockReset();
   api.get.mockReset().mockImplementation((path) => Promise.resolve(
     path === "/api/fleet" ? FLEET
       : path === "/api/models/metrics" ? METRICS
@@ -71,6 +75,23 @@ describe("choosing a vehicle", () => {
     const list = await screen.findByRole("region", { name: "Fleet list" });
     expect(list).toHaveAttribute("tabindex", "0");
     expect(screen.getByText("2 vehicles")).toBeInTheDocument();
+  });
+});
+
+describe("after an agent run", () => {
+  it("reloads the car and the fleet list, which the run has just changed", async () => {
+    perms.add("agent:trigger");
+    api.post.mockResolvedValue({ outcome: "completed" });
+    render(<FleetMonitoring />);
+    const run = await screen.findByRole("button", { name: "Run agent analysis" });
+    const calls = (path) => api.get.mock.calls.filter(([p]) => p === path).length;
+    expect([calls("/api/vehicle/KA03KL1008"), calls("/api/fleet")]).toEqual([1, 1]);
+
+    fireEvent.click(run);
+
+    await waitFor(() => expect(calls("/api/vehicle/KA03KL1008")).toBe(2));
+    expect(calls("/api/fleet")).toBe(2);
+    expect(screen.getByRole("button", { name: /Thar.*KA03KL1008/ })).toHaveAttribute("aria-pressed", "true");
   });
 });
 
