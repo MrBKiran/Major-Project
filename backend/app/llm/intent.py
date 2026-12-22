@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import logging
 
-from app.graph.nodes.customer_engagement import ACCEPT_PHRASES
+from app.llm.consent import is_agreement
 from app.llm.router import complete
 
 logger = logging.getLogger("autosaarthi.llm")
@@ -62,7 +62,7 @@ def _fallback(utterance: str) -> str:
         return DEFAULT_INTENT
     if any(p in text for p in _DECLINE_PHRASES):
         return "DECLINE"
-    if any(p in text for p in ACCEPT_PHRASES):
+    if is_agreement(text):
         return "ACCEPT"
     # A question mark is strong evidence, but plenty of spoken questions carry
     # no punctuation at all ("how much will it cost") — hence the openers too.

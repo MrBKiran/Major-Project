@@ -66,6 +66,25 @@ def open_session(vin: str, principal_id: str) -> dict | None:
         }
 
 
+def owned_session(run_id: str, vin: str, principal_id: str) -> dict | None:
+    """The stored state of one conversation, only if it is this person's about this car.
+
+    A run_id arrives from the client, so it proves nothing: without this check
+    anyone who could see the car could read a colleague's conversation into a
+    prompt and append turns to it.
+    """
+    with SessionLocal() as s:
+        row = s.get(ChatSession, run_id)
+        if not row or row.vin != vin or row.principal_id != principal_id:
+            return None
+        return {
+            "status": row.status,
+            "plan": row.plan or [],
+            "offered_slots": row.offered_slots or [],
+            "objections_handled": row.objections_handled or 0,
+        }
+
+
 def create_session(run_id: str, vin: str, principal_id: str, plan: list,
                    offered_slots: list) -> None:
     now = dt.datetime.utcnow()

@@ -17,6 +17,7 @@ import asyncio
 import datetime as dt
 
 from app.graph.state import FleetState
+from app.llm.consent import is_agreement
 from app.llm.fixtures import classify_objection
 from app.graph.nodes.scheduling import WEEKEND, rank_slots
 from app.llm.persuasion import has_daily_earning, latest_reading
@@ -24,7 +25,6 @@ from app.tools.registry import ToolBlocked, ToolContext, invoke
 
 AGENT_ID = "customer_engagement_agent"
 
-ACCEPT_PHRASES = ["haan", "book kar do", "yes", "book it", "go ahead", "ok book", "sure"]
 OPENING_STRATEGIES = ["PERSONALISE", "EVIDENCE", "CONSEQUENCE", "CONTRAST", "LOSS_FRAME"]
 MAX_OBJECTION_ROUNDS = 2
 
@@ -43,11 +43,6 @@ def _slot_phrasing(offered_slots: list[dict]) -> dict:
         "slot_time": start.strftime("%I %p").lstrip("0"),
         "center_name": slot.get("center_name", ""),
     }
-
-
-def _sounds_like_accept(utterance: str) -> bool:
-    text = (utterance or "").lower()
-    return any(p in text for p in ACCEPT_PHRASES)
 
 
 class TurnFailed(RuntimeError):
@@ -131,7 +126,7 @@ async def run(state: FleetState) -> FleetState:
         conversation.append({"role": "customer", "text": utterance})
 
         while not intent_to_book and objections_handled < MAX_OBJECTION_ROUNDS and utterance:
-            if _sounds_like_accept(utterance):
+            if is_agreement(utterance):
                 intent_to_book = True
                 break
             counter, constraint = classify_objection(utterance)
@@ -155,7 +150,7 @@ async def run(state: FleetState) -> FleetState:
             reply = await invoke(AGENT_ID, "voice.listen", {"turn": listen_turn}, ctx)
             utterance = (reply.data or {}).get("transcript", "")
             conversation.append({"role": "customer", "text": utterance})
-            if _sounds_like_accept(utterance):
+            if is_agreement(utterance):
                 intent_to_book = True
     except ToolBlocked as e:
         return {**state, "halted": True, "halt_reason": f"UEBA blocked {AGENT_ID}: {e}"}
