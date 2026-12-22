@@ -11,8 +11,10 @@
 
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
-import * as Notifications from 'expo-notifications';
+import type { NotificationPermissionsStatus } from 'expo-notifications';
 import { Platform } from 'react-native';
+
+import { Notifications } from '@/lib/notifications';
 
 export type Permission = 'granted' | 'denied' | 'undetermined';
 export type PushResult = 'registered' | 'denied' | 'unavailable';
@@ -55,7 +57,7 @@ export function routeForNotification(data: unknown): string {
   return (match && ROUTES[match[1]]) || '/';
 }
 
-function permissionOf(status: Notifications.NotificationPermissionsStatus): Permission {
+function permissionOf(status: NotificationPermissionsStatus): Permission {
   if (status.granted) return 'granted';
   return status.canAskAgain ? 'undetermined' : 'denied';
 }
@@ -64,17 +66,17 @@ function permissionOf(status: Notifications.NotificationPermissionsStatus): Perm
 export function devicePush(post: PushDeps['post']): PushDeps {
   return {
     platform: Platform.OS,
-    isDevice: Device.isDevice,
+    // Without the library (Expo Go) there is nothing to register: nothing below is called.
+    isDevice: Notifications !== null && Device.isDevice,
     projectId: Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId,
-    getPermission: async () => permissionOf(await Notifications.getPermissionsAsync()),
-    requestPermission: async () => permissionOf(await Notifications.requestPermissionsAsync()),
+    getPermission: async () => permissionOf(await Notifications!.getPermissionsAsync()),
+    requestPermission: async () => permissionOf(await Notifications!.requestPermissionsAsync()),
     createChannel: async () => {
-      await Notifications.setNotificationChannelAsync('service', {
-        // eslint-disable-next-line import/namespace -- re-exported through `export *` (build/index.d.ts); the rule does not follow it
-        name: 'Service alerts', importance: Notifications.AndroidImportance.HIGH,
+      await Notifications!.setNotificationChannelAsync('service', {
+        name: 'Service alerts', importance: Notifications!.AndroidImportance.HIGH,
       });
     },
-    getToken: async (projectId) => (await Notifications.getExpoPushTokenAsync({ projectId })).data,
+    getToken: async (projectId) => (await Notifications!.getExpoPushTokenAsync({ projectId })).data,
     post,
   };
 }
